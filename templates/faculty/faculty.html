@@ -1,0 +1,46 @@
+
+{% extends "base.html" %}
+{% block content %}
+
+<div class="d-flex justify-content-between mb-4">
+    <h2>Faculty Management</h2>
+    <a href="{{ url_for('admin.add_faculty') }}"
+       class="btn btn-primary">+ Add Faculty</a>
+</div>
+
+<div class="table-responsive">
+<table class="table table-bordered table-hover bg-white">
+    <thead class="table-dark">
+        <tr>
+            <th>Faculty ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Department</th>
+            <th>Account</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for faculty in faculty_members %}
+        <tr>
+            <td>{{ faculty.faculty_code }}</td>
+            <td>{{ faculty.full_name }}</td>
+            <td>{{ faculty.email }}</td>
+            <td>{{ faculty.department }}</td>
+            <td>
+                {% if faculty.user.is_active %}
+                    <span class="badge bg-success">Active</span>
+                {% else %}
+                    <span class="badge bg-secondary">Inactive</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="5" class="text-center">No faculty found.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+{% endblock %}

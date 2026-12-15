@@ -1,0 +1,20 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Student Dashboard</h2>
+
+{% if student %}
+    <div class="card p-4 shadow-sm">
+        <h4>Welcome, {{ student.full_name }}!</h4>
+        <p>Register Number: {{ student.register_no }}</p>
+        <p>Department: {{ student.department }}</p>
+        <p>Semester: {{ student.semester }}</p>
+    </div>
+{% else %}
+    <div class="alert alert-warning">
+        Your student profile has not been created yet.
+    </div>
+{% endif %}
+
+{% endblock %}

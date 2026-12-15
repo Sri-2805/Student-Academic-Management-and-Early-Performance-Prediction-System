@@ -1,0 +1,40 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Admin Dashboard</h2>
+<p>Welcome, {{ current_user.username }}!</p>
+
+<div class="row g-3 mt-3">
+
+    <div class="col-md-4">
+        <div class="card shadow-sm p-3">
+            <h6>Total Students</h6>
+            <h2>{{ total_students }}</h2>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card shadow-sm p-3">
+            <h6>Total Faculty</h6>
+            <h2>{{ total_faculty }}</h2>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card shadow-sm p-3">
+            <h6>Total Courses</h6>
+            <h2>{{ total_courses }}</h2>
+        </div>
+    </div>
+
+</div>
+
+<div class="mt-4 d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('admin.students') }}"
+       class="btn btn-primary">Manage Students</a>
+
+    <a href="{{ url_for('admin.faculty_list') }}"
+       class="btn btn-dark">Manage Faculty</a>
+</div>
+{% endblock %}

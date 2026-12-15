@@ -1,0 +1,46 @@
+
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card shadow-sm border-0 mx-auto" style="max-width:650px">
+    <div class="card-body p-4">
+        <h3>Edit Student</h3>
+
+        <form method="POST">
+            <input type="hidden" name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <label class="form-label mt-3">Register Number</label>
+            <input class="form-control"
+                   value="{{ student.register_no }}" disabled>
+
+            <label class="form-label mt-3">Full Name</label>
+            <input name="full_name" class="form-control"
+                   value="{{ student.full_name }}" required>
+
+            <label class="form-label mt-3">Email</label>
+            <input type="email" name="email" class="form-control"
+                   value="{{ student.email }}" required>
+
+            <label class="form-label mt-3">Department</label>
+            <input name="department" class="form-control"
+                   value="{{ student.department }}" required>
+
+            <label class="form-label mt-3">Semester</label>
+            <select name="semester" class="form-select" required>
+                {% for i in range(1, 13) %}
+                <option value="{{ i }}"
+                    {% if student.semester == i %}selected{% endif %}>
+                    {{ i }}
+                </option>
+                {% endfor %}
+            </select>
+
+            <button class="btn btn-primary mt-4">Save Changes</button>
+            <a href="{{ url_for('admin.students') }}"
+               class="btn btn-secondary mt-4">Cancel</a>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

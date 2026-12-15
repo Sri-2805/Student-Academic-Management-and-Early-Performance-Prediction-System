@@ -1,0 +1,19 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Faculty Dashboard</h2>
+
+{% if faculty %}
+    <div class="card p-4 shadow-sm">
+        <h4>Welcome, {{ faculty.full_name }}!</h4>
+        <p>Faculty ID: {{ faculty.faculty_code }}</p>
+        <p>Department: {{ faculty.department }}</p>
+    </div>
+{% else %}
+    <div class="alert alert-warning">
+        Your faculty profile has not been created yet.
+    </div>
+{% endif %}
+
+{% endblock %}

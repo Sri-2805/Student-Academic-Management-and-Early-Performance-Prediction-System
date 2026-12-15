@@ -1,0 +1,78 @@
+
+{% extends "base.html" %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Student Management</h2>
+    <a href="{{ url_for('admin.add_student') }}"
+       class="btn btn-primary">+ Add Student</a>
+</div>
+
+<form method="GET" class="mb-3">
+    <div class="input-group">
+        <input type="text" name="search" class="form-control"
+               value="{{ search }}"
+               placeholder="Search name or register number">
+        <button class="btn btn-dark">Search</button>
+    </div>
+</form>
+
+<div class="table-responsive">
+<table class="table table-bordered table-hover bg-white">
+    <thead class="table-dark">
+        <tr>
+            <th>Register No.</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Department</th>
+            <th>Semester</th>
+            <th>Account</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+    {% for student in students %}
+        <tr>
+            <td>{{ student.register_no }}</td>
+            <td>{{ student.full_name }}</td>
+            <td>{{ student.email }}</td>
+            <td>{{ student.department }}</td>
+            <td>{{ student.semester }}</td>
+            <td>
+                {% if student.user.is_active %}
+                    <span class="badge bg-success">Active</span>
+                {% else %}
+                    <span class="badge bg-secondary">Inactive</span>
+                {% endif %}
+            </td>
+            <td>
+                <a href="{{ url_for('admin.edit_student',
+                                    student_id=student.id) }}"
+                   class="btn btn-sm btn-warning">Edit</a>
+
+                {% if student.user.is_active %}
+                <form method="POST"
+                      action="{{ url_for('admin.deactivate_student',
+                                         student_id=student.id) }}"
+                      class="d-inline"
+                      onsubmit="return confirm('Deactivate this account?');">
+                    <input type="hidden" name="csrf_token"
+                           value="{{ csrf_token() }}">
+                    <button class="btn btn-sm btn-danger">
+                        Deactivate
+                    </button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+    {% else %}
+        <tr>
+            <td colspan="7" class="text-center">No students found.</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+
+{% endblock %}

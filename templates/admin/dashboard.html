@@ -1,40 +1,201 @@
-
 {% extends "base.html" %}
 
+{% block title %}Admin overview | ScholarTrack{% endblock %}
+{% block topbar_title %}Admin overview{% endblock %}
+
 {% block content %}
-<h2>Admin Dashboard</h2>
-<p>Welcome, {{ current_user.username }}!</p>
-
-<div class="row g-3 mt-3">
-
-    <div class="col-md-4">
-        <div class="card shadow-sm p-3">
-            <h6>Total Students</h6>
-            <h2>{{ total_students }}</h2>
-        </div>
+<header class="page-heading">
+    <div>
+        <h1>Academic overview</h1>
+        <p>A current view of student, faculty, and academic activity.</p>
     </div>
-
-    <div class="col-md-4">
-        <div class="card shadow-sm p-3">
-            <h6>Total Faculty</h6>
-            <h2>{{ total_faculty }}</h2>
-        </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" href="{{ url_for('admin.faculty_list') }}">
+            <i class="bi bi-person-workspace me-1" aria-hidden="true"></i>
+            Manage faculty
+        </a>
+        <a class="btn btn-primary" href="{{ url_for('admin.add_student') }}">
+            <i class="bi bi-person-plus me-1" aria-hidden="true"></i>
+            Add student
+        </a>
     </div>
+</header>
 
-    <div class="col-md-4">
-        <div class="card shadow-sm p-3">
-            <h6>Total Courses</h6>
-            <h2>{{ total_courses }}</h2>
+<section class="dashboard-grid" aria-label="Academic metrics">
+    <article class="stat-card dashboard-span-3">
+        <div class="stat-card-header">
+            <span class="stat-label">Total students</span>
+            <span class="stat-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
         </div>
-    </div>
+        <strong class="stat-value">{{ total_students }}</strong>
+        <p class="stat-note">Student records in the system</p>
+    </article>
+    <article class="stat-card dashboard-span-3">
+        <div class="stat-card-header">
+            <span class="stat-label">Faculty members</span>
+            <span class="stat-icon"><i class="bi bi-person-workspace" aria-hidden="true"></i></span>
+        </div>
+        <strong class="stat-value">{{ total_faculty }}</strong>
+        <p class="stat-note">Faculty records in the system</p>
+    </article>
+    <article class="stat-card dashboard-span-3">
+        <div class="stat-card-header">
+            <span class="stat-label">Courses</span>
+            <span class="stat-icon"><i class="bi bi-journal-bookmark" aria-hidden="true"></i></span>
+        </div>
+        <strong class="stat-value">{{ total_courses }}</strong>
+        <p class="stat-note">Courses currently recorded</p>
+    </article>
+    <article class="stat-card dashboard-span-3">
+        <div class="stat-card-header">
+            <span class="stat-label">Overall attendance</span>
+            <span class="stat-icon"><i class="bi bi-calendar-check" aria-hidden="true"></i></span>
+        </div>
+        <strong class="stat-value">
+            {% if overall_attendance is not none %}{{ overall_attendance }}%{% else %}—{% endif %}
+        </strong>
+        <p class="stat-note">Calculated from recorded attendance</p>
+    </article>
 
-</div>
+    <article class="panel dashboard-span-8">
+        <div class="panel-heading">
+            <div>
+                <h2>Assessment performance by course</h2>
+                <p>Average marks as a percentage of assessment maximums</p>
+            </div>
+            <i class="bi bi-bar-chart-line text-primary" aria-hidden="true"></i>
+        </div>
+        {% if course_labels %}
+            <div class="chart-wrap">
+                <canvas data-chart="bar" data-chart-label="Average score (%)"
+                        data-chart-labels="{{ course_labels|tojson|forceescape }}"
+                        data-chart-values="{{ course_scores|tojson|forceescape }}"
+                        role="img" aria-label="Average assessment performance by course"></canvas>
+                <p class="chart-fallback" hidden>
+                    Chart library unavailable. Course data remains available in the database.
+                </p>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-icon"><i class="bi bi-bar-chart" aria-hidden="true"></i></span>
+                <h3>No assessment results yet</h3>
+                <p>Course performance will appear after marks have been recorded.</p>
+            </div>
+        {% endif %}
+    </article>
 
-<div class="mt-4 d-flex gap-2 flex-wrap">
-    <a href="{{ url_for('admin.students') }}"
-       class="btn btn-primary">Manage Students</a>
+    <article class="panel dashboard-span-4">
+        <div class="panel-heading">
+            <div>
+                <h2>Average assessment score</h2>
+                <p>Based on recorded marks only</p>
+            </div>
+            <i class="bi bi-award text-primary" aria-hidden="true"></i>
+        </div>
+        {% if average_score is not none %}
+            <div class="stat-value">{{ average_score }}%</div>
+            <p class="stat-note">Average across assessments with a positive maximum</p>
+            <div class="progress-track mt-4" role="progressbar"
+                 aria-label="Average assessment score"
+                 aria-valuenow="{{ [average_score, 100]|min }}"
+                 aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-fill" style="width: {{ [average_score, 100]|min }}%"></div>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-icon"><i class="bi bi-journal-check" aria-hidden="true"></i></span>
+                <h3>No marks recorded</h3>
+                <p>This summary will be calculated when assessment results are available.</p>
+            </div>
+        {% endif %}
+    </article>
 
-    <a href="{{ url_for('admin.faculty_list') }}"
-       class="btn btn-dark">Manage Faculty</a>
-</div>
+    <article class="panel dashboard-span-7">
+        <div class="panel-heading">
+            <div>
+                <h2>Recent student registrations</h2>
+                <p>Latest student records added to the system</p>
+            </div>
+            <a class="small fw-semibold" href="{{ url_for('admin.students') }}">View students</a>
+        </div>
+        {% if recent_students %}
+            <div class="list-stack">
+                {% for student in recent_students %}
+                    <div class="list-row">
+                        <div class="d-flex align-items-center gap-3 min-w-0">
+                            <span class="profile-avatar" aria-hidden="true">{{ student.full_name[:1] }}</span>
+                            <div class="min-w-0">
+                                <div class="list-primary text-truncate">{{ student.full_name }}</div>
+                                <div class="list-secondary">{{ student.register_no }} · {{ student.department }}</div>
+                            </div>
+                        </div>
+                        <span class="badge rounded-pill text-bg-light">Semester {{ student.semester }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-icon"><i class="bi bi-person-plus" aria-hidden="true"></i></span>
+                <h3>No students yet</h3>
+                <p>Add a student to begin building your academic records.</p>
+            </div>
+        {% endif %}
+    </article>
+
+    <article class="panel dashboard-span-5">
+        <div class="panel-heading">
+            <div>
+                <h2>Quick actions</h2>
+                <p>Manage the records available in this system</p>
+            </div>
+            <i class="bi bi-lightning-charge text-primary" aria-hidden="true"></i>
+        </div>
+        <div class="d-grid gap-2">
+            <a class="btn btn-light text-start" href="{{ url_for('admin.add_student') }}">
+                <i class="bi bi-person-plus me-2 text-primary" aria-hidden="true"></i>
+                Create a student account
+            </a>
+            <a class="btn btn-light text-start" href="{{ url_for('admin.add_faculty') }}">
+                <i class="bi bi-person-workspace me-2 text-primary" aria-hidden="true"></i>
+                Add a faculty member
+            </a>
+            <a class="btn btn-light text-start" href="{{ url_for('admin.students') }}">
+                <i class="bi bi-search me-2 text-primary" aria-hidden="true"></i>
+                Find a student record
+            </a>
+            <a class="btn btn-light text-start" href="{{ url_for('admin.course_list') }}">
+                <i class="bi bi-journal-bookmark me-2 text-primary" aria-hidden="true"></i>
+                Manage courses and enrollments
+            </a>
+            <a class="btn btn-light text-start" href="{{ url_for('admin.import_students') }}">
+                <i class="bi bi-upload me-2 text-primary" aria-hidden="true"></i>
+                Import students from CSV
+            </a>
+            <a class="btn btn-light text-start" href="{{ url_for('admin.academic_settings') }}">
+                <i class="bi bi-sliders me-2 text-primary" aria-hidden="true"></i>
+                Configure academic thresholds
+            </a>
+            <a class="btn btn-light text-start" href="{{ url_for('admin.academic_periods') }}">
+                <i class="bi bi-calendar-range me-2 text-primary" aria-hidden="true"></i>
+                Set the active academic period
+            </a>
+            <a class="btn btn-light text-start" href="{{ url_for('admin.early_warnings') }}">
+                <i class="bi bi-exclamation-triangle me-2 text-primary" aria-hidden="true"></i>
+                Review early warnings
+            </a>
+            <a class="btn btn-light text-start" href="{{ url_for('admin.model_comparison') }}">
+                <i class="bi bi-cpu me-2 text-primary" aria-hidden="true"></i>
+                Compare models and review predictions
+            </a>
+            <a class="btn btn-light text-start" href="{{ url_for('admin.academic_risk_analytics') }}">
+                <i class="bi bi-grid-3x3-gap me-2 text-primary" aria-hidden="true"></i>
+                View course risk heatmap
+            </a>
+            <a class="btn btn-light text-start" href="{{ url_for('admin.audit_logs') }}">
+                <i class="bi bi-journal-text me-2 text-primary" aria-hidden="true"></i>
+                Review audit log
+            </a>
+        </div>
+    </article>
+</section>
 {% endblock %}

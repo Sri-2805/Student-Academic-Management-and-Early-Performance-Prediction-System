@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Courses | ScholarTrack{% endblock %}
+{% block topbar_title %}Course management{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+    <div>
+        <h1>Courses</h1>
+        <p>Manage the course catalog, faculty assignments, and student enrollments.</p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('admin.add_course') }}">
+        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Add course
+    </a>
+</header>
+
+<section class="panel">
+    <div class="table-toolbar mb-3">
+        <form class="d-flex flex-grow-1 gap-2" method="get"
+              action="{{ url_for('admin.course_list') }}" role="search">
+            <label class="visually-hidden" for="course-search">Search courses</label>
+            <input class="form-control" id="course-search" name="search"
+                   value="{{ search }}" placeholder="Search course, code, or faculty">
+            <button class="btn btn-outline-secondary" type="submit">Search</button>
+        </form>
+        {% if search %}
+            <a class="btn btn-light" href="{{ url_for('admin.course_list') }}">Clear</a>
+        {% endif %}
+    </div>
+
+    <div class="table-responsive">
+        <table class="table data-table">
+            <thead>
+                <tr>
+                    <th scope="col">Course</th>
+                    <th scope="col">Semester</th>
+                    <th scope="col">Type / L-T-P</th>
+                    <th scope="col">Faculty</th>
+                    <th scope="col">Credits</th>
+                    <th scope="col">Assessment limits</th>
+                    <th scope="col">Assignment history</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for course in courses.items %}
+                <tr>
+                    <td>
+                        <span class="fw-semibold">{{ course.course_name }}</span>
+                        <span class="d-block text-secondary small">{{ course.course_code }}</span>
+                    </td>
+                    <td>{{ course.semester }}</td>
+                    <td>
+                        {{ course.course_type|capitalize }}
+                        <span class="d-block text-secondary small">
+                            {{ course.lecture_hours }} / {{ course.tutorial_hours }} / {{ course.practical_hours }}
+                        </span>
+                    </td>
+                    <td>{{ course.faculty.full_name }}</td>
+                    <td>{{ course.credits }}</td>
+                    <td>
+                        {{ course.internal_max_marks }} + {{ course.external_max_marks }}
+                        <span class="d-block text-secondary small">
+                            Total {{ course.total_max_marks }}; pass {{ course.minimum_passing_marks }}
+                        </span>
+                    </td>
+                    <td>{{ course.faculty_assignments|length }}</td>
+                    <td>
+                        {% if course.is_active %}
+                            <span class="status-pill">Active</span>
+                        {% else %}
+                            <span class="status-pill inactive">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-primary"
+                           href="{{ url_for('admin.manage_enrollments', course_id=course.id) }}">
+                            Enrollments
+                        </a>
+                        <a class="btn btn-sm btn-outline-secondary"
+                           href="{{ url_for('admin.edit_course', course_id=course.id) }}">
+                            Edit
+                        </a>
+                        {% if course.is_active %}
+                            <form method="post" class="d-inline"
+                                  action="{{ url_for('admin.deactivate_course', course_id=course.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="btn btn-sm btn-outline-danger" type="submit">
+                                    Deactivate
+                                </button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="9">
+                        <div class="empty-state">
+                            <h3>No matching courses</h3>
+                            <p>Add a course or adjust the search.</p>
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if courses.pages > 1 %}
+        <nav aria-label="Course pages">
+            <ul class="pagination justify-content-end mb-0">
+                {% if courses.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="{{ url_for('admin.course_list', page=courses.prev_num, search=search) }}">Previous</a>
+                    </li>
+                {% endif %}
+                <li class="page-item disabled">
+                    <span class="page-link">Page {{ courses.page }} of {{ courses.pages }}</span>
+                </li>
+                {% if courses.has_next %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="{{ url_for('admin.course_list', page=courses.next_num, search=search) }}">Next</a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+</section>
+{% endblock %}

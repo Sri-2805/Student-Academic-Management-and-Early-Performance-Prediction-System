@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Assessment marks | ScholarTrack{% endblock %}
+{% block topbar_title %}Enter assessment marks{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+    <div>
+        <h1>{{ assessment.title }}</h1>
+        <p>{{ course.course_name }} · Maximum {{ assessment.max_marks }} · {{ roster|length }} enrolled student(s)</p>
+    </div>
+    <a class="btn btn-outline-secondary"
+       href="{{ url_for('faculty.course_detail', course_id=course.id) }}">Back to course</a>
+</header>
+
+<section class="panel">
+    {% if not course.is_active %}
+        <p class="alert alert-warning">This course is inactive; marks cannot be changed.</p>
+    {% endif %}
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="table-responsive">
+            <table class="table data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Student</th>
+                        <th scope="col">Register number</th>
+                        <th scope="col">Mark / {{ assessment.max_marks }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for student in roster %}
+                    <tr>
+                        <td>{{ student.full_name }}</td>
+                        <td>{{ student.register_no }}</td>
+                        <td>
+                            <input class="form-control" name="mark_{{ student.id }}"
+                                   type="number" min="0" max="{{ assessment.max_marks }}"
+                                   step="0.01" aria-label="Mark for {{ student.full_name }}"
+                                   value="{% if form_values.get('mark_' ~ student.id) is not none %}{{ form_values.get('mark_' ~ student.id) }}{% elif student.id in existing_marks %}{{ existing_marks[student.id].marks_obtained }}{% endif %}"
+                                   {% if not course.is_active %}disabled{% endif %}>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="3" class="text-secondary">Enroll students before entering marks.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if course.is_active and roster %}
+            <div class="form-actions">
+                <span class="text-secondary small">Leave blank to keep an existing mark unchanged.</span>
+                <button class="btn btn-primary" type="submit">Save marks</button>
+            </div>
+        {% endif %}
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}Academic settings | ScholarTrack{% endblock %}
+{% block topbar_title %}Academic settings{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+    <div>
+        <h1>Academic thresholds</h1>
+        <p>Configure performance categories, risk cutoffs, attendance policy, and prediction checkpoints.</p>
+    </div>
+</header>
+
+<form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="dashboard-grid">
+        <section class="panel dashboard-span-6">
+            <div class="panel-heading">
+                <div>
+                    <h2>Performance categories</h2>
+                    <p>Based on final or current percentage.</p>
+                </div>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label" for="performance_excellent_min">Excellent minimum</label>
+                    <input class="form-control" id="performance_excellent_min"
+                           name="performance_excellent_min" type="number" min="0" max="100"
+                           value="{{ policies.performance_thresholds.excellent_min }}" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="performance_good_min">Good minimum</label>
+                    <input class="form-control" id="performance_good_min"
+                           name="performance_good_min" type="number" min="0" max="100"
+                           value="{{ policies.performance_thresholds.good_min }}" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="performance_average_min">Average minimum</label>
+                    <input class="form-control" id="performance_average_min"
+                           name="performance_average_min" type="number" min="0" max="100"
+                           value="{{ policies.performance_thresholds.average_min }}" required>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel dashboard-span-6">
+            <div class="panel-heading">
+                <div>
+                    <h2>Academic risk</h2>
+                    <p>Risk also becomes At Risk when a student fails a subject.</p>
+                </div>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="risk_at_risk_below">At Risk below</label>
+                    <input class="form-control" id="risk_at_risk_below"
+                           name="risk_at_risk_below" type="number" min="0" max="100"
+                           value="{{ policies.academic_risk_thresholds.at_risk_below }}" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="risk_needs_attention_below">Needs Attention below</label>
+                    <input class="form-control" id="risk_needs_attention_below"
+                           name="risk_needs_attention_below" type="number" min="0" max="100"
+                           value="{{ policies.academic_risk_thresholds.needs_attention_below }}" required>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel dashboard-span-6">
+            <div class="panel-heading">
+                <div>
+                    <h2>Attendance policy</h2>
+                    <p>Exemptions remove approved sessions; condonation is tracked separately.</p>
+                </div>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label" for="attendance_excellent_min">Excellent min</label>
+                    <input class="form-control" id="attendance_excellent_min"
+                           name="attendance_excellent_min" type="number" min="0" max="100"
+                           value="{{ policies.attendance_policy.categories.excellent_min }}" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="attendance_good_min">Good min</label>
+                    <input class="form-control" id="attendance_good_min"
+                           name="attendance_good_min" type="number" min="0" max="100"
+                           value="{{ policies.attendance_policy.categories.good_min }}" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="attendance_minimum_percent">Minimum eligible</label>
+                    <input class="form-control" id="attendance_minimum_percent"
+                           name="attendance_minimum_percent" type="number" min="0" max="100"
+                           value="{{ policies.attendance_policy.minimum_percent }}" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="attendance_critical_min">Critical min</label>
+                    <input class="form-control" id="attendance_critical_min"
+                           name="attendance_critical_min" type="number" min="0" max="100"
+                           value="{{ policies.attendance_policy.categories.critical_min }}" required>
+                </div>
+                <div class="col-12">
+                    <div class="form-check">
+                        <input class="form-check-input" id="allow_exemptions"
+                               name="allow_exemptions" type="checkbox"
+                               {% if policies.attendance_policy.allow_exemptions %}checked{% endif %}>
+                        <label class="form-check-label" for="allow_exemptions">
+                            Allow medical exemption requests
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" id="allow_condonation"
+                               name="allow_condonation" type="checkbox"
+                               {% if policies.attendance_policy.allow_condonation %}checked{% endif %}>
+                        <label class="form-check-label" for="allow_condonation">
+                            Allow attendance condonation requests
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel dashboard-span-6">
+            <div class="panel-heading">
+                <div>
+                    <h2>Prediction checkpoints</h2>
+                    <p>Three increasing checkpoints within the academic period.</p>
+                </div>
+            </div>
+            <div class="row g-3">
+                {% for index in range(3) %}
+                    <div class="col-md-4">
+                        <label class="form-label" for="checkpoint_{{ index + 1 }}">
+                            Checkpoint {{ index + 1 }} (%)
+                        </label>
+                        <input class="form-control" id="checkpoint_{{ index + 1 }}"
+                               name="checkpoint_{{ index + 1 }}" type="number"
+                               min="{{ [1, 34, 67][index] }}"
+                               max="{{ [33, 66, 99][index] }}"
+                               value="{{ policies.prediction_checkpoints[index] }}" required>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+    <div class="form-actions mt-4">
+        <span class="text-secondary small">Risk labels and grade categories are configured independently.</span>
+        <button class="btn btn-primary" type="submit">Save settings</button>
+    </div>
+</form>
+{% endblock %}

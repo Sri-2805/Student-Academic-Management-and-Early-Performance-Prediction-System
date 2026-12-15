@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Early warnings | ScholarTrack{% endblock %}
+{% block topbar_title %}Early warning system{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+    <div>
+        <h1>Early warning system</h1>
+        <p>Flags use recorded academic and attendance indicators. Student and parent email messages are queued, not reported as sent.</p>
+    </div>
+    <form method="post" action="{{ url_for('admin.run_early_warnings') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-primary" type="submit">
+            <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i> Run scan
+        </button>
+    </form>
+</header>
+
+<section class="panel">
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        {% for filter_status in ["open", "resolved", "all"] %}
+            <a class="btn btn-sm {% if status == filter_status %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+               href="{{ url_for('admin.early_warnings', status=filter_status) }}">
+                {{ filter_status|capitalize }}
+            </a>
+        {% endfor %}
+    </div>
+    <div class="list-stack">
+        {% for alert in alerts.items %}
+            <article class="panel border mb-3">
+                <div class="d-flex flex-wrap justify-content-between gap-2">
+                    <div>
+                        <h2 class="h5 mb-1">{{ alert.student.full_name }} · {{ alert.student.register_no }}</h2>
+                        <p class="mb-1">{{ alert.title }} · {{ alert.severity|capitalize }} priority</p>
+                        <p class="text-secondary small mb-0">
+                            {% if alert.details.average_assessment_percentage is not none %}
+                                Assessment average: {{ alert.details.average_assessment_percentage }}%
+                            {% endif %}
+                            {% if alert.details.attendance_percentage is not none %}
+                                · Attendance: {{ alert.details.attendance_percentage }}%
+                            {% endif %}
+                            · Failed subjects: {{ alert.details.failed_subject_count }}
+                        </p>
+                    </div>
+                    <span class="badge rounded-pill text-bg-light">
+                        {{ alert.status|replace("_", " ")|title }}
+                    </span>
+                </div>
+                <p class="small mt-2 mb-3">
+                    Indicators: {{ alert.details.reasons|join(", ")|replace("_", " ") }}
+                </p>
+                {% if alert.support_actions %}
+                    <ul class="small">
+                        {% for action in alert.support_actions %}
+                            <li>
+                                {{ action.action_type|replace("_", " ")|title }}:
+                                {{ action.notes }}
+                                {% if action.follow_up_date %} · Follow-up {{ action.follow_up_date }}{% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+                {% if alert.status != "resolved" %}
+                    <form class="row g-2 align-items-end"
+                          method="post"
+                          action="{{ url_for('admin.create_support_action', alert_id=alert.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="col-md-3">
+                            <label class="form-label" for="action-{{ alert.id }}">Support type</label>
+                            <select class="form-select" id="action-{{ alert.id }}" name="action_type" required>
+                                <option value="mentoring">Faculty mentoring</option>
+                                <option value="academic_counseling">Academic counseling</option>
+                                <option value="attendance_followup">Attendance follow-up</option>
+                                <option value="parent_meeting">Parent meeting</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label" for="notes-{{ alert.id }}">Support notes</label>
+                            <input class="form-control" id="notes-{{ alert.id }}" name="notes"
+                                   minlength="10" maxlength="2000" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label" for="followup-{{ alert.id }}">Follow-up</label>
+                            <input class="form-control" id="followup-{{ alert.id }}"
+                                   name="follow_up_date" type="date">
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-outline-primary w-100" type="submit">Record support</button>
+                        </div>
+                    </form>
+                    <form class="mt-2" method="post"
+                          action="{{ url_for('admin.resolve_early_warning', alert_id=alert.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="btn btn-sm btn-outline-secondary" type="submit">Resolve alert</button>
+                    </form>
+                {% endif %}
+            </article>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-icon"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
+                <h3>No early warnings</h3>
+                <p>Run a scan after academic records are entered.</p>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

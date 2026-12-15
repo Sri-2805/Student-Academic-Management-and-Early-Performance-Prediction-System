@@ -1,19 +1,192 @@
-
 {% extends "base.html" %}
 
+{% block title %}Faculty overview | ScholarTrack{% endblock %}
+{% block topbar_title %}Faculty overview{% endblock %}
+
 {% block content %}
-<h2>Faculty Dashboard</h2>
+<header class="page-heading">
+    <div>
+        <h1>
+            {% if faculty %}Welcome, {{ faculty.full_name }}{% else %}Faculty overview{% endif %}
+        </h1>
+        <p>
+            {% if faculty %}
+                Your assigned courses and the academic records for their students.
+            {% else %}
+                Your faculty profile has not been linked to this account yet.
+            {% endif %}
+        </p>
+    </div>
+    {% if faculty %}
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="badge rounded-pill text-bg-light">
+                {{ faculty.faculty_code }} · {{ faculty.department }}
+            </span>
+            <a class="btn btn-sm btn-outline-primary"
+               href="{{ url_for('faculty.attendance_adjustment_list') }}">
+                Review attendance requests
+            </a>
+            <a class="btn btn-sm btn-outline-primary"
+               href="{{ url_for('faculty.early_warnings') }}">
+                Early warnings
+            </a>
+        </div>
+    {% endif %}
+</header>
 
 {% if faculty %}
-    <div class="card p-4 shadow-sm">
-        <h4>Welcome, {{ faculty.full_name }}!</h4>
-        <p>Faculty ID: {{ faculty.faculty_code }}</p>
-        <p>Department: {{ faculty.department }}</p>
-    </div>
-{% else %}
-    <div class="alert alert-warning">
-        Your faculty profile has not been created yet.
-    </div>
-{% endif %}
+    <section class="dashboard-grid" aria-label="Faculty academic metrics">
+        <article class="stat-card dashboard-span-3">
+            <div class="stat-card-header">
+                <span class="stat-label">Assigned courses</span>
+                <span class="stat-icon"><i class="bi bi-journal-bookmark" aria-hidden="true"></i></span>
+            </div>
+            <strong class="stat-value">{{ courses|length }}</strong>
+            <p class="stat-note">Courses assigned to your faculty profile</p>
+        </article>
+        <article class="stat-card dashboard-span-3">
+            <div class="stat-card-header">
+                <span class="stat-label">Enrolled students</span>
+                <span class="stat-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
+            </div>
+            <strong class="stat-value">{{ student_count }}</strong>
+            <p class="stat-note">Unique students in your assigned courses</p>
+        </article>
+        <article class="stat-card dashboard-span-3">
+            <div class="stat-card-header">
+                <span class="stat-label">Attendance recorded</span>
+                <span class="stat-icon"><i class="bi bi-calendar-check" aria-hidden="true"></i></span>
+            </div>
+            <strong class="stat-value">
+                {% if attendance_rate is not none %}{{ attendance_rate }}%{% else %}—{% endif %}
+            </strong>
+            <p class="stat-note">Present marks across your courses</p>
+        </article>
+        <article class="stat-card dashboard-span-3">
+            <div class="stat-card-header">
+                <span class="stat-label">Average assessment score</span>
+                <span class="stat-icon"><i class="bi bi-award" aria-hidden="true"></i></span>
+            </div>
+            <strong class="stat-value">
+                {% if average_score is not none %}{{ average_score }}%{% else %}—{% endif %}
+            </strong>
+            <p class="stat-note">Calculated from recorded marks</p>
+        </article>
 
+        <article class="panel dashboard-span-7">
+            <div class="panel-heading">
+                <div>
+                    <h2>Course performance</h2>
+                    <p>Average marks relative to each assessment maximum</p>
+                </div>
+                <i class="bi bi-graph-up text-primary" aria-hidden="true"></i>
+            </div>
+            {% if course_labels %}
+                <div class="chart-wrap">
+                    <canvas data-chart="bar" data-chart-label="Average score (%)"
+                            data-chart-labels="{{ course_labels|tojson|forceescape }}"
+                            data-chart-values="{{ course_scores|tojson|forceescape }}"
+                            role="img" aria-label="Assessment performance for assigned courses"></canvas>
+                    <p class="chart-fallback" hidden>
+                        Chart library unavailable. The underlying course records are still available.
+                    </p>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <span class="empty-icon"><i class="bi bi-bar-chart" aria-hidden="true"></i></span>
+                    <h3>No course results yet</h3>
+                    <p>Performance appears here after marks are recorded for your assigned courses.</p>
+                </div>
+            {% endif %}
+        </article>
+
+        <article class="panel dashboard-span-5">
+            <div class="panel-heading">
+                <div>
+                    <h2>My courses</h2>
+                    <p>Courses currently assigned to you</p>
+                </div>
+                <i class="bi bi-journals text-primary" aria-hidden="true"></i>
+            </div>
+            {% if courses %}
+                <div class="list-stack">
+                    {% for course in courses %}
+                        <div class="list-row">
+                            <div>
+                                <div class="list-primary">{{ course.course_name }}</div>
+                                <div class="list-secondary">
+                                    {{ course.course_code }} · Semester {{ course.semester }}
+                                </div>
+                            </div>
+                            <a class="btn btn-sm btn-outline-primary"
+                               href="{{ url_for('faculty.course_detail', course_id=course.id) }}">
+                                Open course
+                            </a>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <span class="empty-icon"><i class="bi bi-journal" aria-hidden="true"></i></span>
+                    <h3>No courses assigned</h3>
+                    <p>Assigned courses will appear here when they are linked to your faculty record.</p>
+                </div>
+            {% endif %}
+        </article>
+
+        <article class="panel dashboard-span-12">
+            <div class="panel-heading">
+                <div>
+                    <h2>Recent assessment results</h2>
+                    <p>Latest marks from students in your assigned courses</p>
+                </div>
+            </div>
+            {% if recent_results %}
+                <div class="table-responsive">
+                    <table class="table data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Student</th>
+                                <th scope="col">Course</th>
+                                <th scope="col">Assessment</th>
+                                <th scope="col">Date</th>
+                                <th scope="col" class="text-end">Marks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for mark, result_student, assessment, course in recent_results %}
+                            <tr>
+                                <td>
+                                    <span class="fw-semibold">{{ result_student.full_name }}</span>
+                                    <span class="d-block text-secondary small">{{ result_student.register_no }}</span>
+                                </td>
+                                <td>{{ course.course_name }}</td>
+                                <td>{{ assessment.title }}</td>
+                                <td>{{ assessment.assessment_date.strftime("%b %d, %Y") }}</td>
+                                <td class="text-end fw-semibold">
+                                    {{ mark.marks_obtained }} / {{ assessment.max_marks }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <span class="empty-icon"><i class="bi bi-journal-check" aria-hidden="true"></i></span>
+                    <h3>No assessment results yet</h3>
+                    <p>Marks for your assigned courses will be listed here.</p>
+                </div>
+            {% endif %}
+        </article>
+    </section>
+{% else %}
+    <section class="panel">
+        <div class="empty-state">
+            <span class="empty-icon"><i class="bi bi-person-exclamation" aria-hidden="true"></i></span>
+            <h3>Faculty profile not found</h3>
+            <p>Ask an administrator to link a faculty record to this login.</p>
+        </div>
+    </section>
+{% endif %}
 {% endblock %}

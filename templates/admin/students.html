@@ -1,78 +1,159 @@
-
 {% extends "base.html" %}
+
+{% block title %}Students | ScholarTrack{% endblock %}
+{% block topbar_title %}Student management{% endblock %}
+
 {% block content %}
-
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>Student Management</h2>
-    <a href="{{ url_for('admin.add_student') }}"
-       class="btn btn-primary">+ Add Student</a>
-</div>
-
-<form method="GET" class="mb-3">
-    <div class="input-group">
-        <input type="text" name="search" class="form-control"
-               value="{{ search }}"
-               placeholder="Search name or register number">
-        <button class="btn btn-dark">Search</button>
+<header class="page-heading">
+    <div>
+        <h1>Students</h1>
+        <p>Search and manage student accounts and academic details.</p>
     </div>
-</form>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-primary" href="{{ url_for('admin.import_students') }}">
+            <i class="bi bi-upload me-1" aria-hidden="true"></i>
+            Import CSV
+        </a>
+        <a class="btn btn-primary" href="{{ url_for('admin.add_student') }}">
+            <i class="bi bi-person-plus me-1" aria-hidden="true"></i>
+            Add student
+        </a>
+    </div>
+</header>
 
-<div class="table-responsive">
-<table class="table table-bordered table-hover bg-white">
-    <thead class="table-dark">
-        <tr>
-            <th>Register No.</th>
-            <th>Name</th>
-            <th>Email</th>
-            <th>Department</th>
-            <th>Semester</th>
-            <th>Account</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
+<section class="panel">
+    <div class="table-toolbar mb-3">
+        <form class="row flex-grow-1 g-2" method="get"
+              action="{{ url_for('admin.students') }}" role="search">
+            <div class="col-md-5">
+                <label class="visually-hidden" for="student-search">Search students</label>
+                <input class="form-control" id="student-search" name="search"
+                       value="{{ search }}" placeholder="Name or register number">
+            </div>
+            <div class="col-md-2">
+                <label class="visually-hidden" for="student-semester">Semester</label>
+                <select class="form-select" id="student-semester" name="semester">
+                    <option value="">All semesters</option>
+                    {% for semester in range(1, 9) %}
+                        <option value="{{ semester }}"
+                            {% if semester_filter == semester %}selected{% endif %}>
+                            Semester {{ semester }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="visually-hidden" for="student-batch">Batch</label>
+                <select class="form-select" id="student-batch" name="batch">
+                    <option value="">All batches</option>
+                    {% for batch in batches %}
+                        <option value="{{ batch }}"
+                            {% if batch_filter == batch %}selected{% endif %}>
+                            {{ batch }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-1">
+                <label class="visually-hidden" for="student-section">Section</label>
+                <select class="form-select" id="student-section" name="section">
+                    <option value="">All</option>
+                    {% for section in sections %}
+                        <option value="{{ section }}"
+                            {% if section_filter == section %}selected{% endif %}>
+                            {{ section }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button class="btn btn-outline-secondary" type="submit">Filter</button>
+                <a class="btn btn-light" href="{{ url_for('admin.students') }}">Clear</a>
+            </div>
+        </form>
+    </div>
 
-    <tbody>
-    {% for student in students %}
-        <tr>
-            <td>{{ student.register_no }}</td>
-            <td>{{ student.full_name }}</td>
-            <td>{{ student.email }}</td>
-            <td>{{ student.department }}</td>
-            <td>{{ student.semester }}</td>
-            <td>
-                {% if student.user.is_active %}
-                    <span class="badge bg-success">Active</span>
-                {% else %}
-                    <span class="badge bg-secondary">Inactive</span>
+    <div class="table-responsive">
+        <table class="table data-table">
+            <thead>
+                <tr>
+                    <th scope="col">Register number</th>
+                    <th scope="col">Student</th>
+                    <th scope="col">Email</th>
+                    <th scope="col">Department</th>
+                    <th scope="col">Semester</th>
+                    <th scope="col">Batch / Section</th>
+                    <th scope="col">Account</th>
+                    <th scope="col" class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for student in students %}
+                <tr>
+                    <td class="fw-semibold">{{ student.register_no }}</td>
+                    <td>{{ student.full_name }}</td>
+                    <td>{{ student.email }}</td>
+                    <td>{{ student.department }}</td>
+                    <td>{{ student.semester }}</td>
+                    <td>{{ student.academic_batch or "Not set" }} / {{ student.section or "Not set" }}</td>
+                    <td>
+                        {% if student.user.is_active %}
+                            <span class="status-pill">Active</span>
+                        {% else %}
+                            <span class="status-pill inactive">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-secondary"
+                           href="{{ url_for('admin.edit_student', student_id=student.id) }}">
+                            Edit
+                        </a>
+                        {% if student.user.is_active %}
+                            <form method="post" class="d-inline"
+                                  action="{{ url_for('admin.deactivate_student', student_id=student.id) }}"
+                                  onsubmit="return confirm('Deactivate this student account?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="btn btn-sm btn-outline-danger" type="submit">
+                                    Deactivate
+                                </button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="8">
+                        <div class="empty-state">
+                            <span class="empty-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
+                            <h3>{% if search %}No matching students{% else %}No students yet{% endif %}</h3>
+                            <p>{% if search %}Try a different name or register number.{% else %}Student accounts will appear here after they are created.{% endif %}</p>
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if students_page.pages > 1 %}
+        <nav aria-label="Student pages">
+            <ul class="pagination justify-content-end mb-0">
+                {% if students_page.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="{{ url_for('admin.students', page=students_page.prev_num, search=search, semester=semester_filter, batch=batch_filter, section=section_filter) }}">Previous</a>
+                    </li>
                 {% endif %}
-            </td>
-            <td>
-                <a href="{{ url_for('admin.edit_student',
-                                    student_id=student.id) }}"
-                   class="btn btn-sm btn-warning">Edit</a>
-
-                {% if student.user.is_active %}
-                <form method="POST"
-                      action="{{ url_for('admin.deactivate_student',
-                                         student_id=student.id) }}"
-                      class="d-inline"
-                      onsubmit="return confirm('Deactivate this account?');">
-                    <input type="hidden" name="csrf_token"
-                           value="{{ csrf_token() }}">
-                    <button class="btn btn-sm btn-danger">
-                        Deactivate
-                    </button>
-                </form>
+                <li class="page-item disabled">
+                    <span class="page-link">Page {{ students_page.page }} of {{ students_page.pages }}</span>
+                </li>
+                {% if students_page.has_next %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="{{ url_for('admin.students', page=students_page.next_num, search=search, semester=semester_filter, batch=batch_filter, section=section_filter) }}">Next</a>
+                    </li>
                 {% endif %}
-            </td>
-        </tr>
-    {% else %}
-        <tr>
-            <td colspan="7" class="text-center">No students found.</td>
-        </tr>
-    {% endfor %}
-    </tbody>
-</table>
-</div>
-
+            </ul>
+        </nav>
+    {% endif %}
+</section>
 {% endblock %}

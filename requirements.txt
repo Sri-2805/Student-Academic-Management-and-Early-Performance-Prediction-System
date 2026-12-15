@@ -5,3 +5,7 @@ Flask-SQLAlchemy
 Flask-WTF
 PyMySQL
 python-dotenv
+numpy
+scikit-learn
+joblib
+reportlab

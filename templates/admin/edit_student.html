@@ -1,46 +1,103 @@
-
 {% extends "base.html" %}
+
+{% block title %}Edit student | ScholarTrack{% endblock %}
+{% block topbar_title %}Edit student{% endblock %}
+
 {% block content %}
-
-<div class="card shadow-sm border-0 mx-auto" style="max-width:650px">
-    <div class="card-body p-4">
-        <h3>Edit Student</h3>
-
-        <form method="POST">
-            <input type="hidden" name="csrf_token"
-                   value="{{ csrf_token() }}">
-
-            <label class="form-label mt-3">Register Number</label>
-            <input class="form-control"
-                   value="{{ student.register_no }}" disabled>
-
-            <label class="form-label mt-3">Full Name</label>
-            <input name="full_name" class="form-control"
-                   value="{{ student.full_name }}" required>
-
-            <label class="form-label mt-3">Email</label>
-            <input type="email" name="email" class="form-control"
-                   value="{{ student.email }}" required>
-
-            <label class="form-label mt-3">Department</label>
-            <input name="department" class="form-control"
-                   value="{{ student.department }}" required>
-
-            <label class="form-label mt-3">Semester</label>
-            <select name="semester" class="form-select" required>
-                {% for i in range(1, 13) %}
-                <option value="{{ i }}"
-                    {% if student.semester == i %}selected{% endif %}>
-                    {{ i }}
-                </option>
-                {% endfor %}
-            </select>
-
-            <button class="btn btn-primary mt-4">Save Changes</button>
-            <a href="{{ url_for('admin.students') }}"
-               class="btn btn-secondary mt-4">Cancel</a>
-        </form>
+<header class="page-heading">
+    <div>
+        <h1>Edit student details</h1>
+        <p>Update the academic record for {{ student.full_name }}.</p>
     </div>
-</div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin.students') }}">
+        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Back to students
+    </a>
+</header>
 
+<section class="panel mx-auto" style="max-width: 760px">
+    <form method="post"
+          action="{{ url_for('admin.edit_student', student_id=student.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+            <label class="form-label" for="register_no">Register number</label>
+            <input class="form-control" id="register_no"
+                   value="{{ student.register_no }}" disabled>
+        </div>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label" for="full_name">Full name</label>
+                <input class="form-control" id="full_name" name="full_name"
+                       value="{{ student.full_name }}" autocomplete="name" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="email">Email</label>
+                <input class="form-control" id="email" name="email" type="email"
+                       value="{{ student.email }}" autocomplete="email" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="department">Department</label>
+                <input class="form-control" id="department" name="department"
+                       value="{{ student.department }}" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="semester">Semester</label>
+                <select class="form-select" id="semester" name="semester" required>
+                    {% for semester in range(1, 13) %}
+                        <option value="{{ semester }}"
+                                {% if student.semester == semester %}selected{% endif %}>
+                            Semester {{ semester }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="phone_number">Phone number</label>
+                <input class="form-control" id="phone_number" name="phone_number"
+                       maxlength="20" value="{{ student.phone_number or '' }}"
+                       autocomplete="tel">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="gender">Gender</label>
+                <select class="form-select" id="gender" name="gender">
+                    <option value="">Select gender</option>
+                    {% for gender in student_genders %}
+                        <option value="{{ gender }}"
+                                {% if student.gender == gender %}selected{% endif %}>
+                            {{ gender }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="date_of_birth">Date of birth</label>
+                <input class="form-control" id="date_of_birth" name="date_of_birth"
+                       type="date"
+                       value="{{ student.date_of_birth.isoformat() if student.date_of_birth else '' }}">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="admission_year">Admission year</label>
+                <input class="form-control" id="admission_year" name="admission_year"
+                       type="number" min="1900" max="2100"
+                       value="{{ student.admission_year or '' }}">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="academic_batch">Academic batch</label>
+                <input class="form-control" id="academic_batch" name="academic_batch"
+                       maxlength="30" value="{{ student.academic_batch or '' }}">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="section">Section</label>
+                <input class="form-control" id="section" name="section" maxlength="10"
+                       value="{{ student.section or '' }}">
+            </div>
+        </div>
+        <div class="form-actions mt-4">
+            <span class="text-secondary small">Register number cannot be changed here.</span>
+            <div class="d-flex gap-2">
+                <a class="btn btn-light" href="{{ url_for('admin.students') }}">Cancel</a>
+                <button class="btn btn-primary" type="submit">Save changes</button>
+            </div>
+        </div>
+    </form>
+</section>
 {% endblock %}

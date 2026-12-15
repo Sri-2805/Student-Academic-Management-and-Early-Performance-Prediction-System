@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Import students | ScholarTrack{% endblock %}
+{% block topbar_title %}Bulk student import{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+    <div>
+        <h1>Import students</h1>
+        <p>Upload up to 1,000 student records from a UTF-8 CSV file.</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin.students') }}">Back to students</a>
+</header>
+
+<section class="panel mx-auto" style="max-width: 860px">
+    <form method="post" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="form-label" for="file">Student CSV</label>
+        <input class="form-control" id="file" name="file" type="file"
+               accept=".csv,text/csv" required>
+        <div class="form-text">Maximum file size: 2 MB. No passwords should be included.</div>
+        <div class="mt-4">
+            <h2 class="h6">Required header and example row</h2>
+            <pre class="bg-light border rounded p-3 mb-0"><code>username,email,register_no,full_name,department,semester
+student1001,student1001@example.test,REG-1001,Demo Student 1001,Computer Science and Engineering,1</code></pre>
+        </div>
+        <p class="form-text mt-3">
+            Every imported account receives a unique random unusable initial password and
+            must be activated with a one-time link. No credentials are sent or exported
+            automatically.
+        </p>
+        <div class="form-actions mt-4">
+            <span class="text-secondary small">The import is all-or-nothing.</span>
+            <button class="btn btn-primary" type="submit">Validate and import</button>
+        </div>
+    </form>
+</section>
+{% endblock %}

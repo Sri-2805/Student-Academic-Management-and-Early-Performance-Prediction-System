@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Academic risk analytics | ScholarTrack{% endblock %}
+{% block topbar_title %}Academic risk analytics{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+    <div>
+        <h1>Academic risk heatmap</h1>
+        <p>Course-level indicators from recorded assessment averages. A student is counted below the configured {{ risk_cutoff }}% cutoff when their available course average is under that threshold.</p>
+    </div>
+</header>
+
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <h2>Risk by semester and course</h2>
+            <p>Only students with recorded marks in each course are included in its rate.</p>
+        </div>
+        <i class="bi bi-grid-3x3-gap text-primary" aria-hidden="true"></i>
+    </div>
+    {% if heatmap %}
+        <div class="table-responsive">
+            <table class="table data-table align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Semester</th>
+                        <th scope="col">Course</th>
+                        <th scope="col">Students with marks</th>
+                        <th scope="col">Course average</th>
+                        <th scope="col">Below cutoff</th>
+                        <th scope="col">Risk rate</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for row in heatmap %}
+                    <tr>
+                        <td>{{ row.course.semester }}</td>
+                        <td>
+                            <span class="fw-semibold">{{ row.course.course_name }}</span>
+                            <span class="d-block small text-secondary">{{ row.course.course_code }}</span>
+                        </td>
+                        <td>{{ row.students_with_marks }}</td>
+                        <td>
+                            {% if row.average_score is not none %}
+                                {{ row.average_score }}%
+                            {% else %}
+                                <span class="text-secondary">No marks</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ row.at_risk_students }}</td>
+                        <td>
+                            {% if row.risk_rate is not none %}
+                                {% if row.risk_rate >= 50 %}
+                                    <span class="badge rounded-pill text-bg-danger">{{ row.risk_rate }}%</span>
+                                {% elif row.risk_rate >= 25 %}
+                                    <span class="badge rounded-pill text-bg-warning">{{ row.risk_rate }}%</span>
+                                {% else %}
+                                    <span class="badge rounded-pill text-bg-success">{{ row.risk_rate }}%</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-secondary">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <span class="empty-icon"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i></span>
+            <h3>No course data yet</h3>
+            <p>Course indicators appear after assessment marks have been recorded.</p>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

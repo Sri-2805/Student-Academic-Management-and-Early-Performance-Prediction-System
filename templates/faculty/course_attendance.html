@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Course attendance | ScholarTrack{% endblock %}
+{% block topbar_title %}Record attendance{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+    <div>
+        <h1>Attendance</h1>
+        <p>{{ course.course_name }} · {{ course.course_code }}</p>
+    </div>
+    <a class="btn btn-outline-secondary"
+       href="{{ url_for('faculty.course_detail', course_id=course.id) }}">Back to course</a>
+</header>
+
+<section class="panel">
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
+            <div>
+                <label class="form-label" for="attendance_date">Attendance date</label>
+                <input class="form-control" id="attendance_date" name="attendance_date"
+                       type="date" value="{{ attendance_date.isoformat() }}"
+                       max="{{ today.isoformat() }}" required>
+            </div>
+            {% if course.is_active and roster %}
+                <button class="btn btn-primary" type="submit">Save attendance</button>
+            {% endif %}
+        </div>
+        {% if not course.is_active %}
+            <p class="alert alert-warning">This course is inactive; attendance cannot be changed.</p>
+        {% endif %}
+        <div class="table-responsive">
+            <table class="table data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Student</th>
+                        <th scope="col">Register number</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for student in roster %}
+                    {% set current_status = form_values.get('attendance_' ~ student.id, existing_attendance[student.id].status if student.id in existing_attendance else '') %}
+                    <tr>
+                        <td>{{ student.full_name }}</td>
+                        <td>{{ student.register_no }}</td>
+                        <td>
+                            <select class="form-select" name="attendance_{{ student.id }}"
+                                    aria-label="Attendance for {{ student.full_name }}"
+                                    {% if not course.is_active %}disabled{% endif %}>
+                                <option value="" {% if not current_status %}selected{% endif %}>No change</option>
+                                <option value="present" {% if current_status == "present" %}selected{% endif %}>Present</option>
+                                <option value="absent" {% if current_status == "absent" %}selected{% endif %}>Absent</option>
+                            </select>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="3" class="text-secondary">Enroll students before recording attendance.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if course.is_active and roster %}
+            <div class="form-actions">
+                <span class="text-secondary small">Blank entries leave existing attendance unchanged.</span>
+                <button class="btn btn-primary" type="submit">Save attendance</button>
+            </div>
+        {% endif %}
+    </form>
+</section>
+{% endblock %}

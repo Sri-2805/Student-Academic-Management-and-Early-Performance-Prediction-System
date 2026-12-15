@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}My courses | ScholarTrack{% endblock %}
+{% block topbar_title %}My courses{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+    <div>
+        <h1>My courses</h1>
+        <p>Open an assigned course to record assessments, marks, and attendance.</p>
+    </div>
+</header>
+
+<section class="panel">
+    {% if courses %}
+        <div class="table-responsive">
+            <table class="table data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Course</th>
+                        <th scope="col">Semester</th>
+                        <th scope="col">Department</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for course in courses %}
+                    <tr>
+                        <td>
+                            <span class="fw-semibold">{{ course.course_name }}</span>
+                            <span class="d-block text-secondary small">{{ course.course_code }}</span>
+                        </td>
+                        <td>{{ course.semester }}</td>
+                        <td>{{ course.department }}</td>
+                        <td>
+                            {% if course.is_active %}
+                                <span class="status-pill">Active</span>
+                            {% else %}
+                                <span class="status-pill inactive">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a class="btn btn-sm btn-outline-primary"
+                               href="{{ url_for('faculty.course_detail', course_id=course.id) }}">
+                                Open
+                            </a>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <span class="empty-icon"><i class="bi bi-journal" aria-hidden="true"></i></span>
+            <h3>No courses assigned</h3>
+            <p>Your course list will appear after an administrator assigns courses.</p>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

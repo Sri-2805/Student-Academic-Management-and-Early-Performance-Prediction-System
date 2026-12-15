@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Academic periods | ScholarTrack{% endblock %}
+{% block topbar_title %}Academic periods{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+    <div>
+        <h1>Academic periods</h1>
+        <p>Set the active semester used by checkpoint predictions and academic reporting.</p>
+    </div>
+</header>
+
+<section class="panel mb-4">
+    <div class="panel-heading">
+        <div>
+            <h2>Create a period</h2>
+            <p>Activating a period deactivates the currently active period.</p>
+        </div>
+    </div>
+    <form class="row g-3 align-items-end" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-md-3">
+            <label class="form-label" for="academic_year">Academic year</label>
+            <input class="form-control" id="academic_year" name="academic_year"
+                   pattern="[A-Za-z0-9-]{4,20}" maxlength="20"
+                   placeholder="e.g. 2026-27" required>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label" for="semester">Semester</label>
+            <select class="form-select" id="semester" name="semester" required>
+                {% for semester in range(1, 9) %}
+                    <option value="{{ semester }}">{{ semester }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label" for="start_date">Start date</label>
+            <input class="form-control" id="start_date" name="start_date"
+                   type="date" required>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label" for="end_date">End date</label>
+            <input class="form-control" id="end_date" name="end_date"
+                   type="date" required>
+        </div>
+        <div class="col-md-2 form-check ms-md-2">
+            <input class="form-check-input" id="is_active" name="is_active"
+                   type="checkbox">
+            <label class="form-check-label" for="is_active">Make active</label>
+        </div>
+        <div class="col-md-12">
+            <button class="btn btn-primary" type="submit">Create period</button>
+        </div>
+    </form>
+</section>
+
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <h2>Recorded periods</h2>
+            <p>{{ periods|length }} period(s)</p>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table data-table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Academic year</th>
+                    <th scope="col">Semester</th>
+                    <th scope="col">Dates</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for period in periods %}
+                <tr>
+                    <td>{{ period.academic_year }}</td>
+                    <td>{{ period.semester }}</td>
+                    <td>{{ period.start_date.strftime("%b %d, %Y") }} –
+                        {{ period.end_date.strftime("%b %d, %Y") }}</td>
+                    <td>
+                        {% if period.is_active %}
+                            <span class="badge rounded-pill text-bg-success">Active</span>
+                        {% else %}
+                            <span class="badge rounded-pill text-bg-light">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if not period.is_active %}
+                            <form method="post"
+                                  action="{{ url_for('admin.activate_academic_period', period_id=period.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="btn btn-sm btn-outline-primary" type="submit">
+                                    Activate
+                                </button>
+                            </form>
+                        {% else %}
+                            <span class="small text-secondary">Current period</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" class="text-secondary">No academic periods yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

@@ -1,39 +1,73 @@
 {% extends "base.html" %}
+
+{% block title %}Faculty | ScholarTrack{% endblock %}
+{% block topbar_title %}Faculty management{% endblock %}
+
 {% block content %}
+<header class="page-heading">
+    <div>
+        <h1>Faculty</h1>
+        <p>Manage faculty accounts and department details.</p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('admin.add_faculty') }}">
+        <i class="bi bi-person-plus me-1" aria-hidden="true"></i>
+        Add faculty
+    </a>
+</header>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>Faculty Management</h2>
-    <a href="{{ url_for('admin.add_faculty') }}"
-       class="btn btn-primary">+ Add Faculty</a>
-</div>
-
-<div class="table-responsive">
-    <table class="table table-bordered table-hover bg-white">
-        <thead class="table-dark">
-            <tr>
-                <th>Faculty Code</th>
-                <th>Name</th>
-                <th>Username</th>
-                <th>Email</th>
-                <th>Department</th>
-            </tr>
-        </thead>
-        <tbody>
+<section class="panel">
+    <div class="table-responsive">
+        <table class="table data-table">
+            <thead>
+                <tr>
+                    <th scope="col">Faculty code</th>
+                    <th scope="col">Faculty member</th>
+                    <th scope="col">Username</th>
+                    <th scope="col">Email</th>
+                    <th scope="col">Department</th>
+                    <th scope="col">Specialization</th>
+                    <th scope="col">Designation / Qualification</th>
+                    <th scope="col">Courses / Assignments</th>
+                    <th scope="col">Account</th>
+                </tr>
+            </thead>
+            <tbody>
             {% for faculty in faculty_members %}
                 <tr>
-                    <td>{{ faculty.faculty_code }}</td>
+                    <td class="fw-semibold">{{ faculty.faculty_code }}</td>
                     <td>{{ faculty.full_name }}</td>
                     <td>{{ faculty.user.username }}</td>
                     <td>{{ faculty.email }}</td>
                     <td>{{ faculty.department }}</td>
+                    <td>{{ faculty.specialization or "Not set" }}</td>
+                    <td>
+                        {{ faculty.designation or "Not set" }}
+                        <span class="d-block text-secondary small">
+                            {{ faculty.qualification or "Qualification not set" }}
+                        </span>
+                    </td>
+                    <td>{{ faculty.courses|length }} / {{ faculty.course_assignments|length }}</td>
+                    <td>
+                        {% if faculty.user.is_active %}
+                            <span class="status-pill">Active</span>
+                        {% else %}
+                            <span class="status-pill inactive">Inactive</span>
+                        {% endif %}
+                    </td>
                 </tr>
             {% else %}
                 <tr>
-                    <td colspan="5" class="text-center">No faculty found.</td>
+                    <td colspan="9">
+                        <div class="empty-state">
+                            <span class="empty-icon"><i class="bi bi-person-workspace" aria-hidden="true"></i></span>
+                            <h3>No faculty members yet</h3>
+                            <p>Faculty records will appear here after an account is created.</p>
+                        </div>
+                    </td>
                 </tr>
             {% endfor %}
-        </tbody>
-    </table>
-</div>
-
+            </tbody>
+        </table>
+    </div>
+</section>
 {% endblock %}

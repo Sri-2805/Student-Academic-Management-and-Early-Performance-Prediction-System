@@ -1,66 +1,95 @@
 {% extends "base.html" %}
+
+{% block title %}Add faculty | ScholarTrack{% endblock %}
+{% block topbar_title %}Add faculty{% endblock %}
+
 {% block content %}
-
-<div class="card shadow-sm border-0 mx-auto" style="max-width:700px">
-    <div class="card-body p-4">
-        <h3 class="mb-4">Add New Faculty</h3>
-
-        <form method="post">
-            <input type="hidden" name="csrf_token"
-                   value="{{ csrf_token() }}">
-
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label class="form-label" for="username">Username</label>
-                    <input id="username" name="username"
-                           class="form-control" autocomplete="username"
-                           required>
-                </div>
-
-                <div class="col-md-6">
-                    <label class="form-label" for="email">Email</label>
-                    <input id="email" type="email" name="email"
-                           class="form-control" autocomplete="email"
-                           required>
-                </div>
-
-                <div class="col-md-6">
-                    <label class="form-label" for="password">Password</label>
-                    <input id="password" type="password" name="password"
-                           class="form-control" minlength="12"
-                           autocomplete="new-password" required>
-                </div>
-
-                <div class="col-md-6">
-                    <label class="form-label" for="faculty_code">
-                        Faculty Code
-                    </label>
-                    <input id="faculty_code" name="faculty_code"
-                           class="form-control" required>
-                </div>
-
-                <div class="col-md-12">
-                    <label class="form-label" for="full_name">Full Name</label>
-                    <input id="full_name" name="full_name"
-                           class="form-control" required>
-                </div>
-
-                <div class="col-md-12">
-                    <label class="form-label" for="department">Department</label>
-                    <input id="department" name="department"
-                           class="form-control" required>
-                </div>
-            </div>
-
-            <div class="mt-4">
-                <button type="submit" class="btn btn-primary">
-                    Create Faculty
-                </button>
-                <a href="{{ url_for('admin.faculty_list') }}"
-                   class="btn btn-secondary">Cancel</a>
-            </div>
-        </form>
+<header class="page-heading">
+    <div>
+        <h1>Create a faculty account</h1>
+        <p>Enter the faculty member's details. A one-time activation link will be issued.</p>
     </div>
-</div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin.faculty_list') }}">
+        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Back to faculty
+    </a>
+</header>
 
+<section class="panel mx-auto" style="max-width: 860px">
+    <form method="post" action="{{ url_for('admin.add_faculty') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label" for="username">Username</label>
+                <input class="form-control" id="username" name="username"
+                       autocomplete="username" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="email">Email</label>
+                <input class="form-control" id="email" name="email" type="email"
+                       autocomplete="email" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="faculty_code">Faculty code</label>
+                <input class="form-control" id="faculty_code" name="faculty_code" required>
+            </div>
+            <p class="form-text mt-3 mb-0">
+                No shared or temporary password is created. Configure email delivery or
+                export pending activation links from the Flask CLI.
+            </p>
+            <div class="col-md-6">
+                <label class="form-label" for="full_name">Full name</label>
+                <input class="form-control" id="full_name" name="full_name"
+                       autocomplete="name" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="department">Department</label>
+                <input class="form-control" id="department" name="department" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="phone_number">Phone number</label>
+                <input class="form-control" id="phone_number" name="phone_number"
+                       maxlength="20" autocomplete="tel">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="designation">Designation</label>
+                <select class="form-select" id="designation" name="designation">
+                    <option value="">Select designation</option>
+                    {% for designation in designations %}
+                        <option value="{{ designation }}">{{ designation }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="specialization">Specialization</label>
+                <select class="form-select" id="specialization" name="specialization">
+                    <option value="">Select specialization</option>
+                    {% for specialization in specializations %}
+                        <option value="{{ specialization }}">{{ specialization }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="qualification">Qualification</label>
+                <select class="form-select" id="qualification" name="qualification">
+                    <option value="">Select qualification</option>
+                    {% for qualification in qualifications %}
+                        <option value="{{ qualification }}">{{ qualification }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="experience_years">Experience (years)</label>
+                <input class="form-control" id="experience_years" name="experience_years"
+                       type="number" min="0" max="60">
+            </div>
+        </div>
+        <div class="form-actions mt-4">
+            <span class="text-secondary small">Profile metadata is optional.</span>
+            <div class="d-flex gap-2">
+                <a class="btn btn-light" href="{{ url_for('admin.faculty_list') }}">Cancel</a>
+                <button class="btn btn-primary" type="submit">Create faculty account</button>
+            </div>
+        </div>
+    </form>
+</section>
 {% endblock %}

@@ -3,166 +3,244 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#172554">
+    <title>{% block title %}Student Academic Prediction{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
-    <title>{% block title %}Student Academic Prediction{% endblock %}</title>
-    <style>
-        :root {
-            color-scheme: light;
-            font-family: "Segoe UI", Arial, sans-serif;
-            color: #172033;
-            background: #f3f6fb;
-        }
-
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            min-height: 100vh;
-        }
-
-        .site-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 1.1rem max(1.5rem, calc((100% - 960px) / 2));
-            background: #183b68;
-        }
-
-        .site-header a {
-            color: #fff;
-            font-size: 1.1rem;
-            font-weight: 700;
-            text-decoration: none;
-        }
-
-        .header-logout button {
-            padding: 0.45rem 0.8rem;
-            border: 1px solid #fff;
-            background: transparent;
-        }
-
-        .header-logout button:hover {
-            background: #fff;
-            color: #183b68;
-        }
-
-        main {
-            width: min(100% - 2rem, 960px);
-            margin: 3rem auto;
-        }
-
-        .card {
-            padding: 2rem;
-            border: 1px solid #e1e7f0;
-            border-radius: 12px;
-            background: #fff;
-            box-shadow: 0 12px 32px rgb(24 59 104 / 8%);
-        }
-
-        h1 {
-            margin-top: 0;
-            font-size: 1.7rem;
-        }
-
-        .muted {
-            color: #5b6678;
-        }
-
-        .field {
-            margin: 1.25rem 0;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 0.4rem;
-            font-weight: 600;
-        }
-
-        input {
-            width: 100%;
-            padding: 0.75rem;
-            border: 1px solid #c8d1df;
-            border-radius: 6px;
-            font: inherit;
-        }
-
-        input:focus {
-            border-color: #2867a8;
-            outline: 3px solid rgb(40 103 168 / 16%);
-        }
-
-        button {
-            padding: 0.75rem 1rem;
-            border: 0;
-            border-radius: 6px;
-            background: #205b98;
-            color: #fff;
-            cursor: pointer;
-            font: inherit;
-            font-weight: 600;
-        }
-
-        button:hover {
-            background: #184675;
-        }
-
-        .flash {
-            margin-bottom: 1rem;
-            padding: 0.8rem 1rem;
-            border-radius: 6px;
-            background: #e8eef7;
-        }
-
-        .flash-success {
-            background: #e6f5eb;
-            color: #185c31;
-        }
-
-        .flash-danger {
-            background: #fdeaea;
-            color: #8d2222;
-        }
-
-        .flash-warning {
-            background: #fff4d6;
-            color: #674b00;
-        }
-
-        .role {
-            display: inline-block;
-            margin: 0.5rem 0 1.5rem;
-            padding: 0.35rem 0.7rem;
-            border-radius: 999px;
-            background: #e8eef7;
-            color: #183b68;
-            font-weight: 600;
-        }
-    </style>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+          rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
+    {% block head %}{% endblock %}
 </head>
 <body>
-    <header class="site-header">
-        <a href="{{ url_for('auth.login') }}">Student Academic Prediction</a>
-        {% if current_user.is_authenticated %}
-            <form class="header-logout" method="post" action="{{ url_for('auth.logout') }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit">Sign out</button>
-            </form>
-        {% endif %}
-    </header>
-    <main>
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                <div aria-live="polite">
-                    {% for category, message in messages %}
-                        <div class="flash flash-{{ category }}">{{ message }}</div>
-                    {% endfor %}
+{% if current_user.is_authenticated %}
+    <div class="app-shell">
+        <aside class="sidebar" id="app-sidebar" aria-label="Primary navigation">
+            <a class="brand" href="{{ url_for('auth.dashboard') }}">
+                <span class="brand-mark" aria-hidden="true">
+                    <i class="bi bi-mortarboard-fill"></i>
+                </span>
+                <span class="brand-copy">ScholarTrack</span>
+            </a>
+
+            <p class="sidebar-caption">Workspace</p>
+            <nav class="sidebar-nav">
+                {% if current_user.role == "admin" %}
+                    <a class="sidebar-link{% if request.endpoint == 'admin.dashboard' %} active{% endif %}"
+                       href="{{ url_for('admin.dashboard') }}"
+                       {% if request.endpoint == 'admin.dashboard' %}aria-current="page"{% endif %}>
+                        <i class="bi bi-grid-1x2-fill" aria-hidden="true"></i>
+                        <span class="nav-label">Overview</span>
+                    </a>
+                    <a class="sidebar-link{% if request.endpoint in ['admin.students', 'admin.add_student', 'admin.edit_student', 'admin.import_students'] %} active{% endif %}"
+                       href="{{ url_for('admin.students') }}"
+                       {% if request.endpoint in ['admin.students', 'admin.add_student', 'admin.edit_student', 'admin.import_students'] %}aria-current="page"{% endif %}>
+                        <i class="bi bi-people" aria-hidden="true"></i>
+                        <span class="nav-label">Students</span>
+                    </a>
+                    <a class="sidebar-link{% if request.endpoint in ['admin.faculty_list', 'admin.add_faculty'] %} active{% endif %}"
+                       href="{{ url_for('admin.faculty_list') }}"
+                       {% if request.endpoint in ['admin.faculty_list', 'admin.add_faculty'] %}aria-current="page"{% endif %}>
+                        <i class="bi bi-person-workspace" aria-hidden="true"></i>
+                        <span class="nav-label">Faculty</span>
+                    </a>
+                    <a class="sidebar-link{% if request.endpoint in ['admin.course_list', 'admin.add_course', 'admin.edit_course', 'admin.manage_enrollments'] %} active{% endif %}"
+                       href="{{ url_for('admin.course_list') }}"
+                       {% if request.endpoint in ['admin.course_list', 'admin.add_course', 'admin.edit_course', 'admin.manage_enrollments'] %}aria-current="page"{% endif %}>
+                        <i class="bi bi-journal-bookmark" aria-hidden="true"></i>
+                        <span class="nav-label">Courses</span>
+                    </a>
+                    <a class="sidebar-link{% if request.endpoint == 'admin.academic_settings' %} active{% endif %}"
+                       href="{{ url_for('admin.academic_settings') }}"
+                       {% if request.endpoint == 'admin.academic_settings' %}aria-current="page"{% endif %}>
+                        <i class="bi bi-sliders" aria-hidden="true"></i>
+                        <span class="nav-label">Academic settings</span>
+                    </a>
+                    <a class="sidebar-link{% if request.endpoint == 'admin.academic_periods' %} active{% endif %}"
+                       href="{{ url_for('admin.academic_periods') }}"
+                       {% if request.endpoint == 'admin.academic_periods' %}aria-current="page"{% endif %}>
+                        <i class="bi bi-calendar-range" aria-hidden="true"></i>
+                        <span class="nav-label">Academic periods</span>
+                    </a>
+                    <a class="sidebar-link{% if request.endpoint == 'admin.attendance_adjustment_list' %} active{% endif %}"
+                       href="{{ url_for('admin.attendance_adjustment_list') }}"
+                       {% if request.endpoint == 'admin.attendance_adjustment_list' %}aria-current="page"{% endif %}>
+                        <i class="bi bi-calendar2-check" aria-hidden="true"></i>
+                        <span class="nav-label">Attendance requests</span>
+                    </a>
+                    <a class="sidebar-link{% if request.endpoint == 'admin.early_warnings' %} active{% endif %}"
+                       href="{{ url_for('admin.early_warnings') }}"
+                       {% if request.endpoint == 'admin.early_warnings' %}aria-current="page"{% endif %}>
+                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                        <span class="nav-label">Early warnings</span>
+                    </a>
+                    <a class="sidebar-link{% if request.endpoint == 'admin.model_comparison' %} active{% endif %}"
+                       href="{{ url_for('admin.model_comparison') }}"
+                       {% if request.endpoint == 'admin.model_comparison' %}aria-current="page"{% endif %}>
+                        <i class="bi bi-cpu" aria-hidden="true"></i>
+                        <span class="nav-label">Prediction models</span>
+                    </a>
+                    <a class="sidebar-link{% if request.endpoint == 'admin.academic_risk_analytics' %} active{% endif %}"
+                       href="{{ url_for('admin.academic_risk_analytics') }}"
+                       {% if request.endpoint == 'admin.academic_risk_analytics' %}aria-current="page"{% endif %}>
+                        <i class="bi bi-grid-3x3-gap" aria-hidden="true"></i>
+                        <span class="nav-label">Risk heatmap</span>
+                    </a>
+                    <a class="sidebar-link{% if request.endpoint == 'admin.audit_logs' %} active{% endif %}"
+                       href="{{ url_for('admin.audit_logs') }}"
+                       {% if request.endpoint == 'admin.audit_logs' %}aria-current="page"{% endif %}>
+                        <i class="bi bi-journal-text" aria-hidden="true"></i>
+                        <span class="nav-label">Audit log</span>
+                    </a>
+                {% elif current_user.role == "faculty" %}
+                    <a class="sidebar-link{% if request.endpoint == 'faculty.dashboard' %} active{% endif %}"
+                       href="{{ url_for('faculty.dashboard') }}"
+                       {% if request.endpoint == 'faculty.dashboard' %}aria-current="page"{% endif %}>
+                        <i class="bi bi-grid-1x2-fill" aria-hidden="true"></i>
+                        <span class="nav-label">Overview</span>
+                    </a>
+                    <a class="sidebar-link{% if request.endpoint in ['faculty.course_list', 'faculty.course_detail', 'faculty.add_assessment', 'faculty.assessment_marks', 'faculty.course_attendance'] %} active{% endif %}"
+                       href="{{ url_for('faculty.course_list') }}"
+                       {% if request.endpoint in ['faculty.course_list', 'faculty.course_detail', 'faculty.add_assessment', 'faculty.assessment_marks', 'faculty.course_attendance'] %}aria-current="page"{% endif %}>
+                        <i class="bi bi-journal-bookmark" aria-hidden="true"></i>
+                        <span class="nav-label">My courses</span>
+                    </a>
+                    <a class="sidebar-link{% if request.endpoint == 'faculty.attendance_adjustment_list' %} active{% endif %}"
+                       href="{{ url_for('faculty.attendance_adjustment_list') }}"
+                       {% if request.endpoint == 'faculty.attendance_adjustment_list' %}aria-current="page"{% endif %}>
+                        <i class="bi bi-calendar2-check" aria-hidden="true"></i>
+                        <span class="nav-label">Attendance requests</span>
+                    </a>
+                    <a class="sidebar-link{% if request.endpoint in ['faculty.early_warnings', 'faculty.create_support_action', 'faculty.resolve_early_warning'] %} active{% endif %}"
+                       href="{{ url_for('faculty.early_warnings') }}"
+                       {% if request.endpoint in ['faculty.early_warnings', 'faculty.create_support_action', 'faculty.resolve_early_warning'] %}aria-current="page"{% endif %}>
+                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                        <span class="nav-label">Early warnings</span>
+                    </a>
+                {% elif current_user.role == "student" %}
+                    <a class="sidebar-link{% if request.endpoint == 'student.dashboard' %} active{% endif %}"
+                       href="{{ url_for('student.dashboard') }}"
+                       {% if request.endpoint == 'student.dashboard' %}aria-current="page"{% endif %}>
+                        <i class="bi bi-grid-1x2-fill" aria-hidden="true"></i>
+                        <span class="nav-label">My overview</span>
+                    </a>
+                    <a class="sidebar-link{% if request.endpoint == 'student.attendance_adjustments' %} active{% endif %}"
+                       href="{{ url_for('student.attendance_adjustments') }}"
+                       {% if request.endpoint == 'student.attendance_adjustments' %}aria-current="page"{% endif %}>
+                        <i class="bi bi-calendar2-check" aria-hidden="true"></i>
+                        <span class="nav-label">Attendance requests</span>
+                    </a>
+                {% endif %}
+            </nav>
+
+            <div class="sidebar-footer">
+                <form method="post" action="{{ url_for('auth.logout') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="sidebar-link w-100 border-0 bg-transparent text-start"
+                            type="submit">
+                        <i class="bi bi-box-arrow-left" aria-hidden="true"></i>
+                        <span class="nav-label">Sign out</span>
+                    </button>
+                </form>
+                <p class="sidebar-role">{{ current_user.role }} account</p>
+            </div>
+        </aside>
+
+        <button class="mobile-sidebar-backdrop" type="button"
+                aria-label="Close navigation"></button>
+
+        <section class="app-main">
+            <header class="topbar">
+                <div class="topbar-start">
+                    <button class="icon-button" type="button"
+                            data-sidebar-toggle aria-controls="app-sidebar"
+                            aria-expanded="false" aria-label="Open or collapse navigation">
+                        <i class="bi bi-layout-sidebar-inset" aria-hidden="true"></i>
+                    </button>
+                    <div>
+                        <h2 class="topbar-title">{% block topbar_title %}Academic overview{% endblock %}</h2>
+                        <p class="topbar-subtitle">{{ current_user.role|capitalize }} workspace</p>
+                    </div>
                 </div>
-            {% endif %}
-        {% endwith %}
-        {% block content %}{% endblock %}
-    </main>
+                <div class="topbar-actions">
+                    <a class="btn btn-light position-relative"
+                       href="{{ url_for('auth.notifications') }}"
+                       aria-label="Notifications{% if unread_notification_count %}, {{ unread_notification_count }} unread{% endif %}">
+                        <i class="bi bi-bell" aria-hidden="true"></i>
+                        <span class="ms-1">Notifications</span>
+                        {% if unread_notification_count %}
+                            <span class="badge rounded-pill text-bg-danger ms-1">
+                                {{ unread_notification_count }}
+                            </span>
+                        {% endif %}
+                    </a>
+                    <div class="profile-summary">
+                        <span class="profile-avatar" aria-hidden="true">{{ current_user.username[:2] }}</span>
+                        <span class="profile-copy">
+                            <span class="profile-name">{{ current_user.username }}</span>
+                            <span class="profile-role">{{ current_user.role }}</span>
+                        </span>
+                    </div>
+                </div>
+            </header>
+
+            <main class="main-content">
+{% else %}
+    <section class="auth-shell">
+        <aside class="auth-visual">
+            <a class="auth-brand" href="{{ url_for('auth.login') }}">
+                <span class="brand-mark" aria-hidden="true">
+                    <i class="bi bi-mortarboard-fill"></i>
+                </span>
+                <span>ScholarTrack</span>
+            </a>
+            <div class="auth-visual-content">
+                <span class="auth-eyebrow">
+                    <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
+                    ACADEMIC INSIGHTS
+                </span>
+                <h1>Make progress visible.</h1>
+                <p>
+                    A focused space for students and educators to understand
+                    academic progress and support better outcomes.
+                </p>
+            </div>
+            <div class="auth-visual-footer">
+                <i class="bi bi-shield-check" aria-hidden="true"></i>
+                <span>Secure access for your academic community</span>
+            </div>
+        </aside>
+        <main class="auth-panel">
+{% endif %}
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div class="flash-stack" aria-live="polite">
+            {% for category, message in messages %}
+                <div class="flash-message flash-{{ category }}" role="status">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}
+{% block content %}{% endblock %}
+{% if current_user.is_authenticated %}
+            </main>
+        </section>
+    </div>
+{% else %}
+        </main>
+    </section>
+{% endif %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        defer></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"
+        defer></script>
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

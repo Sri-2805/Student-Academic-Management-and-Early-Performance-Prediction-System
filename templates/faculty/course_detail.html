@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}{{ course.course_name }} | ScholarTrack{% endblock %}
+{% block topbar_title %}Course workspace{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+    <div>
+        <h1>{{ course.course_name }}</h1>
+        <p>{{ course.course_code }} · Semester {{ course.semester }} · {{ course.department }}</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('faculty.course_list') }}">My courses</a>
+</header>
+
+<section class="panel mb-4">
+    <div class="panel-heading">
+        <div>
+            <h2>Course actions</h2>
+            <p>{{ roster|length }} enrolled student(s)</p>
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary" href="{{ url_for('faculty.add_assessment', course_id=course.id) }}">
+            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Add assessment
+        </a>
+        <a class="btn btn-outline-primary"
+           href="{{ url_for('faculty.course_attendance', course_id=course.id) }}">
+            <i class="bi bi-calendar-check me-1" aria-hidden="true"></i> Record attendance
+        </a>
+    </div>
+    {% if not course.is_active %}
+        <p class="alert alert-warning mt-3 mb-0">This course is inactive; updates are disabled.</p>
+    {% endif %}
+</section>
+
+<section class="panel mb-4">
+    <div class="panel-heading">
+        <div>
+            <h2>Assessments</h2>
+            <p>Assessments and marks recorded for this course.</p>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table data-table">
+            <thead>
+                <tr>
+                    <th scope="col">Assessment</th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Maximum</th>
+                    <th scope="col" class="text-end">Marks</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for assessment in assessments %}
+                <tr>
+                    <td class="fw-semibold">{{ assessment.title }}</td>
+                    <td>{{ assessment.category|capitalize }}</td>
+                    <td>{{ assessment.assessment_date.strftime("%b %d, %Y") }}</td>
+                    <td>{{ assessment.max_marks }}</td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-secondary"
+                           href="{{ url_for('faculty.assessment_marks', assessment_id=assessment.id) }}">
+                            Enter or edit marks
+                        </a>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" class="text-secondary">No assessments created yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <h2>Enrolled students</h2>
+            <p>Only students enrolled in this course are shown.</p>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table data-table">
+            <thead>
+                <tr>
+                    <th scope="col">Student</th>
+                    <th scope="col">Register number</th>
+                    <th scope="col">Semester</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for student in roster %}
+                <tr>
+                    <td>{{ student.full_name }}</td>
+                    <td>{{ student.register_no }}</td>
+                    <td>{{ student.semester }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="3" class="text-secondary">No enrolled students.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

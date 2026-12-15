@@ -1,4 +1,8 @@
 
+from datetime import datetime, timezone
+
+from sqlalchemy import func
+
 from extensions import db
 
 
@@ -18,5 +22,27 @@ class Student(db.Model):
     email = db.Column(db.String(150), unique=True, nullable=False)
     department = db.Column(db.String(100), nullable=False)
     semester = db.Column(db.Integer, nullable=False)
+    phone_number = db.Column(db.String(20))
+    gender = db.Column(db.String(24))
+    date_of_birth = db.Column(db.Date)
+    admission_year = db.Column(db.Integer)
+    academic_batch = db.Column(db.String(30))
+    section = db.Column(db.String(10))
+    profile_image_url = db.Column(db.String(255))
+    parent_name = db.Column(db.String(120))
+    parent_email = db.Column(db.String(150))
+    created_at = db.Column(
+        db.DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        server_default=func.now(),
+        nullable=False
+    )
+    updated_at = db.Column(
+        db.DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        server_default=func.now(),
+        nullable=False
+    )
 
     user = db.relationship("User", backref="student_profile")

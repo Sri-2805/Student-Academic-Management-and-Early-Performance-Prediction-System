@@ -1,20 +1,318 @@
-
 {% extends "base.html" %}
 
+{% block title %}My academic overview | ScholarTrack{% endblock %}
+{% block topbar_title %}My academic overview{% endblock %}
+
 {% block content %}
-<h2>Student Dashboard</h2>
+<header class="page-heading">
+    <div>
+        <h1>
+            {% if student %}Welcome, {{ student.full_name }}{% else %}My academic overview{% endif %}
+        </h1>
+        <p>
+            {% if student %}
+                Your courses, attendance, and recorded assessment results.
+            {% else %}
+                Your student profile has not been linked to this account yet.
+            {% endif %}
+        </p>
+    </div>
+    {% if student %}
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="badge rounded-pill text-bg-light">
+                {{ student.register_no }} · Semester {{ student.semester }}
+            </span>
+            <a class="btn btn-sm btn-outline-primary"
+               href="{{ url_for('student.attendance_adjustments') }}">
+                Attendance requests
+            </a>
+            <a class="btn btn-sm btn-primary" href="{{ url_for('student.academic_report') }}">
+                <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>
+                Download academic report
+            </a>
+        </div>
+    {% endif %}
+</header>
 
 {% if student %}
-    <div class="card p-4 shadow-sm">
-        <h4>Welcome, {{ student.full_name }}!</h4>
-        <p>Register Number: {{ student.register_no }}</p>
-        <p>Department: {{ student.department }}</p>
-        <p>Semester: {{ student.semester }}</p>
-    </div>
-{% else %}
-    <div class="alert alert-warning">
-        Your student profile has not been created yet.
-    </div>
-{% endif %}
+    {% if alerts %}
+        <section class="panel mb-4" aria-label="Academic support alerts">
+            <div class="panel-heading">
+                <div>
+                    <h2>Academic support alert</h2>
+                    <p>These indicators are based on recorded marks and attendance, not a future outcome.</p>
+                </div>
+                <i class="bi bi-exclamation-triangle text-warning" aria-hidden="true"></i>
+            </div>
+            <div class="list-stack">
+                {% for alert in alerts %}
+                    <article class="list-row">
+                        <div>
+                            <div class="list-primary">{{ alert.title }}</div>
+                            <div class="list-secondary">
+                                {{ alert.severity|capitalize }} priority ·
+                                {% if alert.details.average_assessment_percentage is not none %}
+                                    Average {{ alert.details.average_assessment_percentage }}%
+                                {% endif %}
+                                {% if alert.details.attendance_percentage is not none %}
+                                    · Attendance {{ alert.details.attendance_percentage }}%
+                                {% endif %}
+                            </div>
+                        </div>
+                        <span class="badge rounded-pill text-bg-warning">
+                            {{ alert.status|replace("_", " ")|title }}
+                        </span>
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+    {% if predictions %}
+        <section class="panel mb-4" aria-label="Academic checkpoint predictions">
+            <div class="panel-heading">
+                <div>
+                    <h2>Academic checkpoint predictions</h2>
+                    <p>Model estimates based on records available at each checkpoint. These are not final results or causal explanations.</p>
+                </div>
+                <i class="bi bi-cpu text-primary" aria-hidden="true"></i>
+            </div>
+            <div class="list-stack">
+                {% for prediction in predictions %}
+                    <article class="list-row align-items-start">
+                        <div>
+                            <div class="list-primary">
+                                {{ prediction.stage|title }} checkpoint ·
+                                {{ prediction.checkpoint_percent }}%
+                            </div>
+                            <div class="list-secondary">
+                                Estimated final score {{ prediction.predicted_final_percentage }}% ·
+                                {{ prediction.predicted_risk_level }} ·
+                                {{ prediction.risk_probability }}% estimated risk probability
+                            </div>
+                            {% if prediction.explanation.top_factors %}
+                                <div class="small text-secondary mt-2">
+                                    Key model associations:
+                                    {% for factor in prediction.explanation.top_factors[:3] %}
+                                        {{ factor.feature|replace("_", " ")|title }}
+                                        {{ factor.direction }} risk
+                                        ({{ factor.risk_change_percentage_points }} pp){% if not loop.last %}; {% endif %}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <span class="badge rounded-pill text-bg-light">
+                            {{ prediction.predicted_at.strftime("%b %d, %Y") }}
+                        </span>
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+    <section class="dashboard-grid" aria-label="Student academic metrics">
+        <article class="stat-card dashboard-span-4">
+            <div class="stat-card-header">
+                <span class="stat-label">Current courses</span>
+                <span class="stat-icon"><i class="bi bi-journal-bookmark" aria-hidden="true"></i></span>
+            </div>
+            <strong class="stat-value">{{ courses|length }}</strong>
+            <p class="stat-note">Courses in your enrollment records</p>
+        </article>
+        <article class="stat-card dashboard-span-4">
+            <div class="stat-card-header">
+                <span class="stat-label">Attendance</span>
+                <span class="stat-icon"><i class="bi bi-calendar-check" aria-hidden="true"></i></span>
+            </div>
+            <strong class="stat-value">
+                {% if attendance_rate is not none %}{{ attendance_rate }}%{% else %}—{% endif %}
+            </strong>
+            <p class="stat-note">Based on your recorded attendance</p>
+        </article>
+        <article class="stat-card dashboard-span-4">
+            <div class="stat-card-header">
+                <span class="stat-label">Average assessment score</span>
+                <span class="stat-icon"><i class="bi bi-award" aria-hidden="true"></i></span>
+            </div>
+            <strong class="stat-value">
+                {% if average_score is not none %}{{ average_score }}%{% else %}—{% endif %}
+            </strong>
+            <p class="stat-note">Calculated from marks recorded for you</p>
+        </article>
 
+        <article class="panel dashboard-span-7">
+            <div class="panel-heading">
+                <div>
+                    <h2>Academic progress</h2>
+                    <p>Your average marks by course, normalized to assessment maximums</p>
+                </div>
+                <i class="bi bi-graph-up-arrow text-primary" aria-hidden="true"></i>
+            </div>
+            {% if course_labels %}
+                <div class="chart-wrap">
+                    <canvas data-chart="bar" data-chart-label="Average score (%)"
+                            data-chart-labels="{{ course_labels|tojson|forceescape }}"
+                            data-chart-values="{{ course_scores|tojson|forceescape }}"
+                            role="img" aria-label="Your assessment performance by course"></canvas>
+                    <p class="chart-fallback" hidden>
+                        Chart library unavailable. Your academic records remain available below.
+                    </p>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <span class="empty-icon"><i class="bi bi-graph-up" aria-hidden="true"></i></span>
+                    <h3>No results to chart yet</h3>
+                    <p>Your academic progress will appear after marks are recorded.</p>
+                </div>
+            {% endif %}
+        </article>
+
+        <article class="panel dashboard-span-5">
+            <div class="panel-heading">
+                <div>
+                    <h2>My courses</h2>
+                    <p>Courses in your enrollment records</p>
+                </div>
+                <i class="bi bi-journals text-primary" aria-hidden="true"></i>
+            </div>
+            {% if courses %}
+                <div class="list-stack">
+                    {% for course in courses %}
+                        <div class="list-row">
+                            <div>
+                                <div class="list-primary">{{ course.course_name }}</div>
+                                <div class="list-secondary">
+                                    {{ course.course_code }} · Semester {{ course.semester }}
+                                </div>
+                            </div>
+                            <span class="badge rounded-pill text-bg-light">{{ course.department }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <span class="empty-icon"><i class="bi bi-journal" aria-hidden="true"></i></span>
+                    <h3>No courses enrolled</h3>
+                    <p>Your course list will appear when enrollments are recorded.</p>
+                </div>
+            {% endif %}
+        </article>
+
+        <article class="panel dashboard-span-6">
+            <div class="panel-heading">
+                <div>
+                    <h2>Performance timeline</h2>
+                    <p>Final semester results, ordered chronologically</p>
+                </div>
+                <i class="bi bi-graph-up-arrow text-primary" aria-hidden="true"></i>
+            </div>
+            {% if timeline_labels %}
+                <div class="chart-wrap">
+                    <canvas data-chart="line" data-chart-label="Final score (%)"
+                            data-chart-labels="{{ timeline_labels|tojson|forceescape }}"
+                            data-chart-values="{{ timeline_values|tojson|forceescape }}"
+                            role="img" aria-label="Final academic performance by semester"></canvas>
+                    <p class="chart-fallback" hidden>
+                        Chart library unavailable. Your completed semester results remain available below.
+                    </p>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <span class="empty-icon"><i class="bi bi-graph-up" aria-hidden="true"></i></span>
+                    <h3>No completed semester outcomes</h3>
+                    <p>Your timeline will appear after semester results are recorded.</p>
+                </div>
+            {% endif %}
+        </article>
+
+        <article class="panel dashboard-span-6">
+            <div class="panel-heading">
+                <div>
+                    <h2>Attendance vs. marks</h2>
+                    <p>Paired course-level percentages, using approved attendance adjustments</p>
+                </div>
+                <i class="bi bi-bar-chart-steps text-primary" aria-hidden="true"></i>
+            </div>
+            {% if course_analysis %}
+                <div class="table-responsive">
+                    <table class="table data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Course</th>
+                                <th scope="col" class="text-end">Attendance</th>
+                                <th scope="col" class="text-end">Average marks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for row in course_analysis %}
+                            <tr>
+                                <td>{{ row.course.course_name }}</td>
+                                <td class="text-end">
+                                    {% if row.attendance is not none %}{{ row.attendance }}%{% else %}—{% endif %}
+                                </td>
+                                <td class="text-end">
+                                    {% if row.average_score is not none %}{{ row.average_score }}%{% else %}—{% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <span class="empty-icon"><i class="bi bi-bar-chart" aria-hidden="true"></i></span>
+                    <h3>No paired course data</h3>
+                    <p>Attendance and mark comparisons will appear as records are entered.</p>
+                </div>
+            {% endif %}
+        </article>
+
+        <article class="panel dashboard-span-12">
+            <div class="panel-heading">
+                <div>
+                    <h2>Recent assessment results</h2>
+                    <p>Your latest recorded marks</p>
+                </div>
+            </div>
+            {% if recent_results %}
+                <div class="table-responsive">
+                    <table class="table data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Assessment</th>
+                                <th scope="col">Course</th>
+                                <th scope="col">Date</th>
+                                <th scope="col" class="text-end">Marks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for mark, assessment, course in recent_results %}
+                            <tr>
+                                <td class="fw-semibold">{{ assessment.title }}</td>
+                                <td>{{ course.course_name }}</td>
+                                <td>{{ assessment.assessment_date.strftime("%b %d, %Y") }}</td>
+                                <td class="text-end fw-semibold">
+                                    {{ mark.marks_obtained }} / {{ assessment.max_marks }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <span class="empty-icon"><i class="bi bi-journal-check" aria-hidden="true"></i></span>
+                    <h3>No assessment results yet</h3>
+                    <p>Your marks will appear here when they have been recorded.</p>
+                </div>
+            {% endif %}
+        </article>
+    </section>
+{% else %}
+    <section class="panel">
+        <div class="empty-state">
+            <span class="empty-icon"><i class="bi bi-person-exclamation" aria-hidden="true"></i></span>
+            <h3>Student profile not found</h3>
+            <p>Ask an administrator to link a student record to this login.</p>
+        </div>
+    </section>
+{% endif %}
 {% endblock %}

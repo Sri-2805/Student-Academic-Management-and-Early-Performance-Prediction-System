@@ -1,5 +1,8 @@
 
-from datetime import date
+from datetime import date, datetime, timezone
+
+from sqlalchemy import func
+
 from extensions import db
 
 
@@ -21,6 +24,19 @@ class Attendance(db.Model):
     )
 
     attendance_date = db.Column(db.Date, default=date.today, nullable=False)
+    created_at = db.Column(
+        db.DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        server_default=func.now(),
+        nullable=False
+    )
+    updated_at = db.Column(
+        db.DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        server_default=func.now(),
+        nullable=False
+    )
 
     status = db.Column(
         db.Enum("present", "absent", name="attendance_status"),
@@ -35,6 +51,7 @@ class Attendance(db.Model):
             name="uq_student_course_attendance_date"
         ),
         db.Index("ix_attendance_date", "attendance_date"),
+        db.Index("ix_attendance_student_course", "student_id", "course_id"),
     )
 
     student = db.relationship("Student", backref="attendance_records")

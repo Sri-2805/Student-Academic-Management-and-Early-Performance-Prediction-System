@@ -1,4 +1,8 @@
 
+from datetime import datetime, timezone
+
+from sqlalchemy import func
+
 from extensions import db
 
 
@@ -20,6 +24,12 @@ class Enrollment(db.Model):
     )
 
     academic_year = db.Column(db.String(20), nullable=False)
+    created_at = db.Column(
+        db.DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        server_default=func.now(),
+        nullable=False
+    )
 
     __table_args__ = (
         db.UniqueConstraint(

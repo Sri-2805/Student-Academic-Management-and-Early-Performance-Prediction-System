@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Enrollments | ScholarTrack{% endblock %}
+{% block topbar_title %}Course enrollments{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+    <div>
+        <h1>{{ course.course_name }}</h1>
+        <p>{{ course.course_code }} · Semester {{ course.semester }} · Manage student enrollments</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin.course_list') }}">Back to courses</a>
+</header>
+
+<section class="panel mb-4">
+    <div class="panel-heading">
+        <div>
+            <h2>Enroll a student</h2>
+            <p>Enrollment is recorded for one academic year.</p>
+        </div>
+    </div>
+    {% if course.is_active %}
+        <form class="row g-3 align-items-end" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="col-md-6">
+                <label class="form-label" for="student_id">Student</label>
+                <select class="form-select" id="student_id" name="student_id" required>
+                    <option value="">Select student</option>
+                    {% for student in students %}
+                        <option value="{{ student.id }}">
+                            {{ student.full_name }} · {{ student.register_no }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="academic_year">Academic year</label>
+                <input class="form-control" id="academic_year" name="academic_year"
+                       list="academic-year-options" pattern="[A-Za-z0-9-]{4,20}"
+                       placeholder="e.g. 2025-26" required>
+                <datalist id="academic-year-options">
+                    {% for academic_year in academic_years %}
+                        <option value="{{ academic_year }}"></option>
+                    {% endfor %}
+                </datalist>
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-primary w-100" type="submit">Enroll</button>
+            </div>
+        </form>
+    {% else %}
+        <p class="text-secondary mb-0">This course is inactive and cannot accept enrollments.</p>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <h2>Enrolled students</h2>
+            <p>{{ enrollments.total }} enrollment record(s)</p>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table data-table">
+            <thead>
+                <tr>
+                    <th scope="col">Student</th>
+                    <th scope="col">Register number</th>
+                    <th scope="col">Academic year</th>
+                    <th scope="col" class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for enrollment in enrollments.items %}
+                <tr>
+                    <td>{{ enrollment.student.full_name }}</td>
+                    <td>{{ enrollment.student.register_no }}</td>
+                    <td>{{ enrollment.academic_year }}</td>
+                    <td class="text-end">
+                        <form method="post"
+                              action="{{ url_for('admin.remove_enrollment', enrollment_id=enrollment.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="btn btn-sm btn-outline-danger" type="submit">
+                                Remove
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4" class="text-secondary">No enrollments yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

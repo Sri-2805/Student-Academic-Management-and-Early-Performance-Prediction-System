@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}{{ "Edit" if course else "Add" }} course | ScholarTrack{% endblock %}
+{% block topbar_title %}{{ "Edit" if course else "Add" }} course{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+    <div>
+        <h1>{{ "Edit course" if course else "Create a course" }}</h1>
+        <p>Keep course details and faculty assignments current.</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin.course_list') }}">Back to courses</a>
+</header>
+
+<section class="panel mx-auto" style="max-width: 860px">
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label" for="course_code">Course code</label>
+                <input class="form-control" id="course_code" name="course_code"
+                       maxlength="30" pattern="[A-Za-z0-9-]{2,30}"
+                       value="{{ course.course_code if course else '' }}" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="course_name">Course name</label>
+                <input class="form-control" id="course_name" name="course_name"
+                       maxlength="150" value="{{ course.course_name if course else '' }}" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="faculty_id">Assigned faculty</label>
+                <select class="form-select" id="faculty_id" name="faculty_id" required>
+                    <option value="">Select faculty</option>
+                    {% for faculty in faculty_members %}
+                        <option value="{{ faculty.id }}"
+                            {% if course and course.faculty_id == faculty.id %}selected{% endif %}>
+                            {{ faculty.full_name }} ({{ faculty.faculty_code }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="department">Department</label>
+                <input class="form-control" id="department" name="department"
+                       maxlength="100" value="{{ course.department if course else 'Computer Science and Engineering' }}"
+                       required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="semester">Semester</label>
+                <select class="form-select" id="semester" name="semester" required>
+                    {% for semester in range(1, 9) %}
+                        <option value="{{ semester }}"
+                            {% if course and course.semester == semester %}selected{% endif %}>
+                            Semester {{ semester }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="credits">Credits</label>
+                <input class="form-control" id="credits" name="credits" type="number"
+                       min="1" max="30" value="{{ course.credits if course else 3 }}" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="category">Category</label>
+                <select class="form-select" id="category" name="category" required>
+                    {% for category in ["core", "elective", "lab", "project"] %}
+                        <option value="{{ category }}"
+                            {% if course and course.category == category %}selected{% elif not course and category == "core" %}selected{% endif %}>
+                            {{ category|capitalize }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="course_type">Course type</label>
+                <select class="form-select" id="course_type" name="course_type" required>
+                    {% for course_type in ["theory", "practical", "laboratory", "project", "elective", "internship"] %}
+                        <option value="{{ course_type }}"
+                            {% if course and course.course_type == course_type %}selected{% elif not course and course_type == "theory" %}selected{% endif %}>
+                            {{ course_type|capitalize }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="lecture_hours">Lecture hours</label>
+                <input class="form-control" id="lecture_hours" name="lecture_hours"
+                       type="number" min="0" max="60"
+                       value="{{ course.lecture_hours if course else 3 }}" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="tutorial_hours">Tutorial hours</label>
+                <input class="form-control" id="tutorial_hours" name="tutorial_hours"
+                       type="number" min="0" max="60"
+                       value="{{ course.tutorial_hours if course else 0 }}" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="practical_hours">Practical hours</label>
+                <input class="form-control" id="practical_hours" name="practical_hours"
+                       type="number" min="0" max="60"
+                       value="{{ course.practical_hours if course else 0 }}" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="internal_max_marks">Internal maximum</label>
+                <input class="form-control" id="internal_max_marks" name="internal_max_marks"
+                       type="number" min="0" step="1"
+                       value="{{ course.internal_max_marks if course else 40 }}" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="external_max_marks">External maximum</label>
+                <input class="form-control" id="external_max_marks" name="external_max_marks"
+                       type="number" min="0" step="1"
+                       value="{{ course.external_max_marks if course else 60 }}" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="total_max_marks">Total maximum</label>
+                <input class="form-control" id="total_max_marks" name="total_max_marks"
+                       type="number" min="1" step="1"
+                       value="{{ course.total_max_marks if course else 100 }}" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="minimum_passing_marks">Minimum passing marks</label>
+                <input class="form-control" id="minimum_passing_marks" name="minimum_passing_marks"
+                       type="number" min="0" step="1"
+                       value="{{ course.minimum_passing_marks if course else 40 }}" required>
+            </div>
+        </div>
+        <div class="form-actions mt-4">
+            <span class="text-secondary small">Course records are deactivated, not deleted.</span>
+            <button class="btn btn-primary" type="submit">
+                {{ "Save changes" if course else "Create course" }}
+            </button>
+        </div>
+    </form>
+</section>
+{% endblock %}

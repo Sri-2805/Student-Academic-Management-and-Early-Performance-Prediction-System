@@ -1,4 +1,8 @@
 
+from datetime import datetime, timezone
+
+from sqlalchemy import func
+
 from extensions import db
 
 
@@ -20,6 +24,19 @@ class Mark(db.Model):
     )
 
     marks_obtained = db.Column(db.Numeric(7, 2), nullable=False)
+    recorded_at = db.Column(
+        db.DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        server_default=func.now(),
+        nullable=False
+    )
+    updated_at = db.Column(
+        db.DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        server_default=func.now(),
+        nullable=False
+    )
 
     __table_args__ = (
         db.UniqueConstraint(

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance review | ScholarTrack{% endblock %}
+{% block topbar_title %}Attendance requests{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+    <div>
+        <h1>Attendance requests</h1>
+        <p>Review student exemption and condonation requests. Parent email notices remain queued until SMTP delivery is configured.</p>
+    </div>
+</header>
+
+<section class="panel">
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        {% for filter_status in ["pending", "approved", "rejected", "all"] %}
+            <a class="btn btn-sm {% if status == filter_status %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+               href="{{ url_for('admin.attendance_adjustment_list', status=filter_status) }}">
+                {{ filter_status|capitalize }}
+            </a>
+        {% endfor %}
+    </div>
+    <div class="table-responsive">
+        <table class="table data-table">
+            <thead>
+                <tr>
+                    <th scope="col">Student</th>
+                    <th scope="col">Course</th>
+                    <th scope="col">Request</th>
+                    <th scope="col">Dates</th>
+                    <th scope="col">Reason</th>
+                    <th scope="col">Status / action</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for adjustment in adjustments.items %}
+                <tr>
+                    <td>{{ adjustment.student.full_name }}<span class="d-block text-secondary small">{{ adjustment.student.register_no }}</span></td>
+                    <td>{{ adjustment.course.course_name }}</td>
+                    <td>{{ adjustment.adjustment_type|replace("_", " ")|title }} · {{ adjustment.sessions }} session(s)</td>
+                    <td>{{ adjustment.start_date }} – {{ adjustment.end_date }}</td>
+                    <td>{{ adjustment.reason }}</td>
+                    <td>
+                        {% if adjustment.status == "pending" %}
+                            <form method="post" class="d-flex gap-1"
+                                  action="{{ url_for('admin.review_attendance_adjustment', adjustment_id=adjustment.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="btn btn-sm btn-success" name="decision" value="approved" type="submit">Approve</button>
+                                <button class="btn btn-sm btn-outline-danger" name="decision" value="rejected" type="submit">Reject</button>
+                            </form>
+                        {% else %}
+                            {{ adjustment.status|capitalize }}
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6" class="text-secondary">No requests found.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

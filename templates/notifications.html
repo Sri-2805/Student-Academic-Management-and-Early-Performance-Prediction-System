@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications | ScholarTrack{% endblock %}
+{% block topbar_title %}Notifications{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+    <div>
+        <h1>Notifications</h1>
+        <p>In-app updates for your academic account. External email notices remain queued until delivery is configured.</p>
+    </div>
+</header>
+
+<section class="panel">
+    <div class="list-stack">
+        {% for notification in notifications.items %}
+            <article class="list-row">
+                <div class="min-w-0">
+                    <div class="list-primary">{{ notification.title }}</div>
+                    <p class="mb-1">{{ notification.message }}</p>
+                    <div class="list-secondary">
+                        {{ notification.created_at.strftime("%b %d, %Y %H:%M") }}
+                        · {{ notification.delivery_status|capitalize }}
+                    </div>
+                </div>
+                {% if notification.read_at is none %}
+                    <form method="post"
+                          action="{{ url_for('auth.mark_notification_read', notification_id=notification.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="btn btn-sm btn-outline-primary" type="submit">Mark read</button>
+                    </form>
+                {% endif %}
+            </article>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-icon"><i class="bi bi-bell" aria-hidden="true"></i></span>
+                <h3>No notifications</h3>
+                <p>Account and academic updates will appear here.</p>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

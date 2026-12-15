@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance requests | ScholarTrack{% endblock %}
+{% block topbar_title %}Attendance requests{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+    <div>
+        <h1>Attendance adjustments</h1>
+        <p>Request a medical exemption or condonation for recorded absences.</p>
+    </div>
+</header>
+
+<section class="panel mb-4">
+    <div class="panel-heading">
+        <div>
+            <h2>Submit a request</h2>
+            <p>Requests are reviewed by the faculty member assigned to the course.</p>
+        </div>
+    </div>
+    {% if courses %}
+        <form method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="course_id">Course</label>
+                    <select class="form-select" id="course_id" name="course_id" required>
+                        <option value="">Select a course</option>
+                        {% for course in courses %}
+                            <option value="{{ course.id }}">{{ course.course_name }} ({{ course.course_code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="adjustment_type">Request type</label>
+                    <select class="form-select" id="adjustment_type" name="adjustment_type" required>
+                        {% if attendance_policy.allow_exemptions %}
+                            <option value="medical_exemption">Medical exemption</option>
+                        {% endif %}
+                        {% if attendance_policy.allow_condonation %}
+                            <option value="condonation">Condonation</option>
+                        {% endif %}
+                    </select>
+                    {% if not attendance_policy.allow_exemptions and not attendance_policy.allow_condonation %}
+                        <div class="form-text text-danger">Requests are currently disabled by the administrator.</div>
+                    {% endif %}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="sessions">Sessions requested</label>
+                    <input class="form-control" id="sessions" name="sessions" type="number"
+                           min="1" max="30" value="1" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="start_date">First date</label>
+                    <input class="form-control" id="start_date" name="start_date" type="date"
+                           max="{{ today.isoformat() }}" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="end_date">Last date</label>
+                    <input class="form-control" id="end_date" name="end_date" type="date"
+                           max="{{ today.isoformat() }}" required>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="reason">Reason</label>
+                    <textarea class="form-control" id="reason" name="reason"
+                              rows="3" maxlength="500" minlength="10" required></textarea>
+                </div>
+            </div>
+            <div class="form-actions mt-4">
+                <span class="text-secondary small">Approval only applies to recorded absences within these dates.</span>
+                <button class="btn btn-primary" type="submit"
+                        {% if not attendance_policy.allow_exemptions and not attendance_policy.allow_condonation %}disabled{% endif %}>
+                    Submit request
+                </button>
+            </div>
+        </form>
+    {% else %}
+        <p class="text-secondary mb-0">You have no active course enrollments.</p>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <h2>Request history</h2>
+            <p>Your latest 50 attendance adjustment requests.</p>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table data-table">
+            <thead>
+                <tr>
+                    <th scope="col">Course</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Dates</th>
+                    <th scope="col">Sessions</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Reason</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for adjustment in adjustments %}
+                <tr>
+                    <td>{{ adjustment.course.course_name }}</td>
+                    <td>{{ adjustment.adjustment_type|replace("_", " ")|title }}</td>
+                    <td>{{ adjustment.start_date }} – {{ adjustment.end_date }}</td>
+                    <td>{{ adjustment.sessions }}</td>
+                    <td>{{ adjustment.status|capitalize }}</td>
+                    <td>{{ adjustment.reason }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6" class="text-secondary">No requests submitted.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

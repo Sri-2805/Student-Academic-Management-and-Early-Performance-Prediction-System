@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}Prediction models | ScholarTrack{% endblock %}
+{% block topbar_title %}Prediction models{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+    <div>
+        <h1>Model comparison &amp; prediction history</h1>
+        <p>Models are evaluated on students held out from training. Scores are not reported until historical outcomes are available.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <form method="post" action="{{ url_for('admin.train_models') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-primary" type="submit">
+                <i class="bi bi-cpu me-1" aria-hidden="true"></i>Train and compare
+            </button>
+        </form>
+        <form method="post" action="{{ url_for('admin.generate_predictions') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-outline-primary" type="submit">
+                <i class="bi bi-magic me-1" aria-hidden="true"></i>Run checkpoints
+            </button>
+        </form>
+    </div>
+</header>
+
+<section class="panel mb-4" aria-labelledby="model-evaluation-title">
+    <div class="panel-heading">
+        <div>
+            <h2 id="model-evaluation-title">Model evaluation</h2>
+            <p>Risk classifiers use macro F1 and balanced accuracy; percentage models use MAE and RMSE.</p>
+        </div>
+        <i class="bi bi-bar-chart-line text-primary" aria-hidden="true"></i>
+    </div>
+    {% if model_versions %}
+        <div class="table-responsive">
+            <table class="table data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Task</th>
+                        <th scope="col">Algorithm</th>
+                        <th scope="col">Held-out evaluation</th>
+                        <th scope="col">Split</th>
+                        <th scope="col">Trained</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for version in model_versions %}
+                    <tr>
+                        <td>{{ version.task|replace("_", " ")|title }}</td>
+                        <td class="fw-semibold">{{ version.algorithm }}</td>
+                        <td>
+                            {% if version.task == "risk_classification" %}
+                                Macro F1 {{ version.evaluation_metrics.f1_macro }} ·
+                                Balanced accuracy {{ version.evaluation_metrics.balanced_accuracy }}
+                            {% else %}
+                                MAE {{ version.evaluation_metrics.mae }} ·
+                                RMSE {{ version.evaluation_metrics.rmse }} ·
+                                R² {{ version.evaluation_metrics.r2 }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {{ version.evaluation_metrics.train_students }} train /
+                            {{ version.evaluation_metrics.test_students }} test students
+                        </td>
+                        <td>{{ version.trained_at.strftime("%b %d, %Y %H:%M") }}</td>
+                        <td>
+                            {% if version.is_active %}
+                                <span class="badge rounded-pill text-bg-success">Active</span>
+                            {% else %}
+                                <span class="badge rounded-pill text-bg-light">History</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="small text-secondary mb-0">
+            Target: {{ model_versions[0].target_definition }}
+        </p>
+    {% else %}
+        <div class="empty-state">
+            <span class="empty-icon"><i class="bi bi-cpu" aria-hidden="true"></i></span>
+            <h3>No model has been trained</h3>
+            <p>Training requires completed semester outcomes for at least eight distinct students.</p>
+        </div>
+    {% endif %}
+</section>
+
+<section class="panel" aria-labelledby="prediction-history-title">
+    <div class="panel-heading">
+        <div>
+            <h2 id="prediction-history-title">Prediction history</h2>
+            <p>Checkpoint snapshots and explanations from the active model versions.</p>
+        </div>
+        <i class="bi bi-clock-history text-primary" aria-hidden="true"></i>
+    </div>
+    {% if predictions %}
+        <div class="table-responsive">
+            <table class="table data-table align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Student</th>
+                        <th scope="col">Checkpoint</th>
+                        <th scope="col">Predicted outcome</th>
+                        <th scope="col">Risk probability</th>
+                        <th scope="col">Actual outcome</th>
+                        <th scope="col">Explanation</th>
+                        <th scope="col">Recorded</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for prediction, student in predictions %}
+                    <tr>
+                        <td>
+                            <span class="fw-semibold">{{ student.full_name }}</span>
+                            <span class="d-block small text-secondary">{{ student.register_no }}</span>
+                        </td>
+                        <td>{{ prediction.stage|title }} · {{ prediction.checkpoint_percent }}%</td>
+                        <td>
+                            {{ prediction.predicted_final_percentage }}% ·
+                            {{ prediction.predicted_risk_level }}
+                        </td>
+                        <td>{{ prediction.risk_probability }}%</td>
+                        <td>
+                            {% if prediction.actual_final_percentage is not none %}
+                                {{ prediction.actual_final_percentage }}% ·
+                                {{ prediction.actual_risk_level }}
+                            {% else %}
+                                <span class="text-secondary">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% for factor in prediction.explanation.top_factors[:3] %}
+                                <span class="d-block small">
+                                    {{ factor.feature|replace("_", " ")|title }}
+                                    {{ factor.direction }} risk
+                                    ({{ factor.risk_change_percentage_points }} pp)
+                                </span>
+                            {% else %}
+                                <span class="small text-secondary">No strong factors</span>
+                            {% endfor %}
+                            <span class="d-block small text-secondary">Associations, not causes</span>
+                        </td>
+                        <td>{{ prediction.predicted_at.strftime("%b %d, %Y %H:%M") }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <span class="empty-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+            <h3>No predictions yet</h3>
+            <p>Train models, then run predictions after a configured checkpoint has passed and academic evidence is recorded.</p>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
